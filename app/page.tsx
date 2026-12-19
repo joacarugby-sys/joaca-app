@@ -9,6 +9,7 @@ export default function HomePage() {
   const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
   const [nome, setNome] = useState('');
+  const [isStaff, setIsStaff] = useState(false);
   const [modalidade, setModalidade] = useState('academia');
   const [duracao, setDuracao] = useState('60');
   const [pse, setPse] = useState('7');
@@ -28,12 +29,15 @@ export default function HomePage() {
 
       const { data: perfil } = await supabase
         .from('profiles')
-        .select('nome_completo')
+        .select('nome_completo, role')
         .eq('id', user.id)
         .maybeSingle();
 
       if (perfil) {
         setNome(perfil.nome_completo);
+        if (['treinador', 'fisioterapeuta', 'admin'].includes(perfil.role)) {
+  setIsStaff(true);
+}
       } else {
         const nomeMetadado =
           user.user_metadata?.nome_completo || user.email?.split('@')[0] || 'Atleta';
@@ -113,6 +117,16 @@ export default function HomePage() {
             >
               📅 Calendário
             </Link>
+
+            {isStaff && (
+              <Link
+                href="/painel"
+                className="text-sm bg-sky-600/20 text-sky-300 border border-sky-500/40 hover:bg-sky-600/30 px-3 py-1.5 rounded-lg font-medium transition"
+              >
+                🩺 Painel Técnico
+              </Link>
+            )}
+
             <button onClick={sair} className="text-sm text-zinc-400 hover:text-red-400">
               Sair
             </button>
