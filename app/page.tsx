@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function HomePage() {
   const router = useRouter();
@@ -105,9 +106,17 @@ export default function HomePage() {
             <h1 className="text-xl font-bold text-emerald-400">Olá, {nome || 'Atleta'}</h1>
             <p className="text-xs text-zinc-400">Joaca Rugby • Alto Rendimento PIE</p>
           </div>
-          <button onClick={sair} className="text-sm text-zinc-400 hover:text-red-400">
-            Sair
-          </button>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/calendario"
+              className="text-sm bg-emerald-600/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-600/30 px-3 py-1.5 rounded-lg font-medium transition"
+            >
+              📅 Calendário
+            </Link>
+            <button onClick={sair} className="text-sm text-zinc-400 hover:text-red-400">
+              Sair
+            </button>
+          </div>
         </header>
 
         <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
