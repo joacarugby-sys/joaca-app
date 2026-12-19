@@ -103,31 +103,31 @@ export default function HomePage() {
   if (!userId) return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando...</div>;
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
-      <div className="max-w-2xl mx-auto space-y-6">
-        <header className="flex items-center justify-between border-b border-zinc-800 pb-4">
-          <div>
-            <h1 className="text-xl font-bold text-emerald-400">Olá, {nome || 'Atleta'}</h1>
-            <p className="text-xs text-zinc-400">Joaca Rugby • Alto Rendimento PIE</p>
-          </div>
-          <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/calendario"
-              className="text-sm bg-emerald-600/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-600/30 px-3 py-1.5 rounded-lg font-medium transition"
+              className="text-xs sm:text-sm bg-emerald-600/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-600/30 px-3 py-1.5 rounded-lg font-medium transition"
             >
               📅 Calendário
+            </Link>
+
+            <Link
+              href="/lesoes"
+              className="text-xs sm:text-sm bg-amber-600/20 text-amber-300 border border-amber-500/40 hover:bg-amber-600/30 px-3 py-1.5 rounded-lg font-medium transition"
+            >
+              🩹 Lesões
             </Link>
 
             {isStaff && (
               <Link
                 href="/painel"
-                className="text-sm bg-sky-600/20 text-sky-300 border border-sky-500/40 hover:bg-sky-600/30 px-3 py-1.5 rounded-lg font-medium transition"
+                className="text-xs sm:text-sm bg-sky-600/20 text-sky-300 border border-sky-500/40 hover:bg-sky-600/30 px-3 py-1.5 rounded-lg font-medium transition"
               >
                 🩺 Painel Técnico
               </Link>
             )}
 
-            <button onClick={sair} className="text-sm text-zinc-400 hover:text-red-400">
+            <button onClick={sair} className="text-xs sm:text-sm text-zinc-400 hover:text-red-400 ml-1">
               Sair
             </button>
           </div>
