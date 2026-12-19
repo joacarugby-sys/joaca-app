@@ -23,10 +23,7 @@ export default function LesoesPage() {
   const [lesoes, setLesoes] = useState<Lesao[]>([]);
   const [carregando, setCarregando] = useState(true);
 
-  // Campos do formulário
-  const [dataOcorrencia, setDataOcorrencia] = useState(
-    new Date().toISOString().split('T')[0]
-  );
+  const [dataOcorrencia, setDataOcorrencia] = useState('');
   const [regiaoCorpo, setRegiaoCorpo] = useState('');
   const [tipoDor, setTipoDor] = useState('Muscular');
   const [gravidade, setGravidade] = useState('3');
@@ -43,6 +40,7 @@ export default function LesoesPage() {
         return;
       }
       setUserId(user.id);
+      setDataOcorrencia(new Date().toISOString().split('T')[0]);
       await carregarMinhasLesoes(user.id);
       setCarregando(false);
     }
@@ -119,7 +117,6 @@ export default function LesoesPage() {
           </Link>
         </header>
 
-        {/* Formulário de Reporte */}
         <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
           <h2 className="text-lg font-semibold mb-1">Reportar Dor ou Lesão</h2>
           <p className="text-xs text-zinc-400 mb-4">
@@ -220,7 +217,6 @@ export default function LesoesPage() {
           </form>
         </section>
 
-        {/* Histórico e Retorno da Fisioterapia */}
         <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3">
           <h2 className="text-lg font-semibold">Meus Reportes & Parecer Clínico</h2>
           {lesoes.length === 0 ? (
