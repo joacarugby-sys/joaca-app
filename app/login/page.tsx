@@ -1,0 +1,127 @@
+'use client';
+
+import { useState } from 'react';
+import { supabase } from '../../lib/supabase';
+import { useRouter } from 'next/navigation';
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [nome, setNome] = useState('');
+  const [posicao, setPosicao] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [erro, setErro] = useState('');
+
+  async function handleAuth(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setErro('');
+
+    if (isSignUp) {
+      const { data, error } = await supabase.auth.signUp({ email, password });
+      if (error) {
+        setErro(error.message);
+      } else if (data.user) {
+        await supabase.from('profiles').insert({
+          id: data.user.id,
+          nome_completo: nome,
+          email,
+          posicao,
+          role: 'atleta',
+        });
+        router.push('/');
+      }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        setErro('E-mail ou senha inválidos.');
+      } else {
+        router.push('/');
+      }
+    }
+    setLoading(false);
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-zinc-950 text-white p-4">
+      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+        <h1 className="text-2xl font-bold text-center text-emerald-400">Joaca Rugby Clube</h1>
+        <p className="text-sm text-zinc-400 text-center mt-1 mb-6">
+          Portal do Atleta & Comissão Técnica — PIE Alto Rendimento
+        </p>
+
+        <form onSubmit={handleAuth} className="space-y-4">
+          {isSignUp && (
+            <>
+              <div>
+                <label className="block text-sm text-zinc-300 mb-1">Nome Completo</label>
+                <input
+                  type="text"
+                  required
+                  value={nome}
+                  onChange={(e) => setNome(e.target.value)}
+                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
+                  placeholder="Ex: João Silva"
+                />
+              </div>
+              <div>
+                <label className="block text-sm text-zinc-300 mb-1">Posição em campo</label>
+                <input
+                  type="text"
+                  value={posicao}
+                  onChange={(e) => setPosicao(e.target.value)}
+                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
+                  placeholder="Ex: Pilar, Abertura, Ponta..."
+                />
+              </div>
+            </>
+          )}
+
+          <div>
+            <label className="block text-sm text-zinc-300 mb-1">E-mail</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
+              placeholder="seuemail@exemplo.com"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm text-zinc-300 mb-1">Senha</label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
+              placeholder="Mínimo 6 caracteres"
+            />
+          </div>
+
+          {erro && <p className="text-red-400 text-sm">{erro}</p>}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-lg transition"
+          >
+            {loading ? 'Aguarde...' : isSignUp ? 'Criar Conta de Atleta' : 'Entrar'}
+          </button>
+        </form>
+
+        <button
+          onClick={() => setIsSignUp(!isSignUp)}
+          className="w-full text-center text-sm text-zinc-400 hover:text-white mt-4"
+        >
+          {isSignUp ? 'Já tem conta? Faça login' : 'Primeiro acesso? Cadastre-se aqui'}
+        </button>
+      </div>
+    </div>
+  );
+}

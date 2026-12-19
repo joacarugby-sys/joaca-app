@@ -1,69 +1,184 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import { useRouter } from 'next/navigation';
+
+export default function HomePage() {
+  const router = useRouter();
+  const [userId, setUserId] = useState<string | null>(null);
+  const [nome, setNome] = useState('');
+  const [modalidade, setModalidade] = useState('academia');
+  const [duracao, setDuracao] = useState('60');
+  const [pse, setPse] = useState('7');
+  const [observacoes, setObservacoes] = useState('');
+  const [treinos, setTreinos] = useState<any[]>([]);
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    async function carregarDados() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        router.push('/login');
+        return;
+      }
+      setUserId(user.id);
+
+      const { data: perfil } = await supabase
+        .from('profiles')
+        .select('nome_completo')
+        .eq('id', user.id)
+        .single();
+      if (perfil) setNome(perfil.nome_completo);
+
+      buscarTreinos(user.id);
+    }
+    carregarDados();
+  }, [router]);
+
+  async function buscarTreinos(uid: string) {
+    const { data } = await supabase
+      .from('treinos_extras')
+      .select('*')
+      .eq('atleta_id', uid)
+      .order('data_treino', { ascending: false })
+      .limit(10);
+    if (data) setTreinos(data);
+  }
+
+  async function salvarTreino(e: React.FormEvent) {
+    e.preventDefault();
+    if (!userId) return;
+    setSalvando(true);
+
+    const { error } = await supabase.from('treinos_extras').insert({
+      atleta_id: userId,
+      modalidade,
+      duracao_minutos: Number(duracao),
+      pse: Number(pse),
+      observacoes,
+    });
+
+    if (!error) {
+      setObservacoes('');
+      buscarTreinos(userId);
+    }
+    setSalvando(false);
+  }
+
+  async function sair() {
+    await supabase.auth.signOut();
+    router.push('/login');
+  }
+
+  if (!userId) return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando...</div>;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
+      <div className="max-w-2xl mx-auto space-y-6">
+        <header className="flex items-center justify-between border-b border-zinc-800 pb-4">
+          <div>
+            <h1 className="text-xl font-bold text-emerald-400">Olá, {nome || 'Atleta'}</h1>
+            <p className="text-xs text-zinc-400">Joaca Rugby • Alto Rendimento PIE</p>
+          </div>
+          <button onClick={sair} className="text-sm text-zinc-400 hover:text-red-400">
+            Sair
+          </button>
+        </header>
+
+        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+          <h2 className="text-lg font-semibold mb-4">Registrar Treino Extra / Academia</h2>
+          <form onSubmit={salvarTreino} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Atividade</label>
+                <select
+                  value={modalidade}
+                  onChange={(e) => setModalidade(e.target.value)}
+                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
+                >
+                  <option value="academia">Academia / Musculação</option>
+                  <option value="corrida">Corrida / Condicionamento</option>
+                  <option value="mobilidade">Mobilidade / Prevenção</option>
+                  <option value="natacao">Natação</option>
+                  <option value="outro">Outro</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Duração (minutos)</label>
+                <input
+                  type="number"
+                  min={5}
+                  max={300}
+                  required
+                  value={duracao}
+                  onChange={(e) => setDuracao(e.target.value)}
+                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Esforço / PSE (1 a 10)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  required
+                  value={pse}
+                  onChange={(e) => setPse(e.target.value)}
+                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">Observações (opcional)</label>
+              <input
+                type="text"
+                value={observacoes}
+                onChange={(e) => setObservacoes(e.target.value)}
+                placeholder="Ex: Treino de força inferiores, 5km na Beira-Mar..."
+                className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={salvando}
+              className="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2.5 rounded-lg transition"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+              {salvando ? 'Salvando...' : 'Salvar Treino'}
+            </button>
+          </form>
+        </section>
+
+        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+          <h2 className="text-lg font-semibold mb-3">Meus Últimos Treinos</h2>
+          {treinos.length === 0 ? (
+            <p className="text-sm text-zinc-400">Nenhum treino registrado ainda.</p>
+          ) : (
+            <ul className="space-y-2">
+              {treinos.map((t) => (
+                <li
+                  key={t.id}
+                  className="flex items-center justify-between bg-zinc-800/60 p-3 rounded-lg text-sm"
+                >
+                  <div>
+                    <span className="font-medium capitalize text-emerald-400">{t.modalidade}</span>
+                    <span className="text-zinc-400 ml-2">({t.data_treino})</span>
+                    {t.observacoes && <p className="text-xs text-zinc-400 mt-0.5">{t.observacoes}</p>}
+                  </div>
+                  <div className="text-right">
+                    <span className="font-semibold">{t.duracao_minutos} min</span>
+                    <p className="text-xs text-zinc-400">PSE {t.pse} • Carga {t.carga_interna}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
