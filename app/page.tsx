@@ -36,8 +36,8 @@ export default function HomePage() {
       if (perfil) {
         setNome(perfil.nome_completo);
         if (['treinador', 'fisioterapeuta', 'admin'].includes(perfil.role)) {
-  setIsStaff(true);
-}
+          setIsStaff(true);
+        }
       } else {
         const nomeMetadado =
           user.user_metadata?.nome_completo || user.email?.split('@')[0] || 'Atleta';
@@ -103,7 +103,15 @@ export default function HomePage() {
   if (!userId) return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando...</div>;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
+      <div className="max-w-2xl mx-auto space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+          <div>
+            <h1 className="text-xl font-bold text-emerald-400">Olá, {nome || 'Atleta'}</h1>
+            <p className="text-xs text-zinc-400">Joaca Rugby • Alto Rendimento PIE</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/calendario"
               className="text-xs sm:text-sm bg-emerald-600/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-600/30 px-3 py-1.5 rounded-lg font-medium transition"
@@ -127,7 +135,10 @@ export default function HomePage() {
               </Link>
             )}
 
-            <button onClick={sair} className="text-xs sm:text-sm text-zinc-400 hover:text-red-400 ml-1">
+            <button
+              onClick={sair}
+              className="text-xs sm:text-sm text-zinc-400 hover:text-red-400 ml-1"
+            >
               Sair
             </button>
           </div>
