@@ -14,6 +14,7 @@ export default function HomePage() {
   const [observacoes, setObservacoes] = useState('');
   const [treinos, setTreinos] = useState<any[]>([]);
   const [salvando, setSalvando] = useState(false);
+  const [mensagemErro, setMensagemErro] = useState('');
 
   useEffect(() => {
     async function carregarDados() {
@@ -28,8 +29,23 @@ export default function HomePage() {
         .from('profiles')
         .select('nome_completo')
         .eq('id', user.id)
-        .single();
-      if (perfil) setNome(perfil.nome_completo);
+        .maybeSingle();
+
+      if (perfil) {
+        setNome(perfil.nome_completo);
+      } else {
+        const nomeMetadado =
+          user.user_metadata?.nome_completo || user.email?.split('@')[0] || 'Atleta';
+        await supabase.from('profiles').upsert({
+          id: user.id,
+          nome_completo: nomeMetadado,
+          email: user.email || '',
+          posicao: user.user_metadata?.posicao || null,
+          role: 'atleta',
+          status_saude: 'disponivel',
+        });
+        setNome(nomeMetadado);
+      }
 
       buscarTreinos(user.id);
     }
@@ -37,19 +53,25 @@ export default function HomePage() {
   }, [router]);
 
   async function buscarTreinos(uid: string) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('treinos_extras')
       .select('*')
       .eq('atleta_id', uid)
-      .order('data_treino', { ascending: false })
+      .order('criado_em', { ascending: false })
       .limit(10);
-    if (data) setTreinos(data);
+
+    if (error) {
+      setMensagemErro('Erro ao carregar treinos: ' + error.message);
+    } else if (data) {
+      setTreinos(data);
+    }
   }
 
   async function salvarTreino(e: React.FormEvent) {
     e.preventDefault();
     if (!userId) return;
     setSalvando(true);
+    setMensagemErro('');
 
     const { error } = await supabase.from('treinos_extras').insert({
       atleta_id: userId,
@@ -59,9 +81,11 @@ export default function HomePage() {
       observacoes,
     });
 
-    if (!error) {
+    if (error) {
+      setMensagemErro('Erro ao salvar treino: ' + error.message);
+    } else {
       setObservacoes('');
-      buscarTreinos(userId);
+      await buscarTreinos(userId);
     }
     setSalvando(false);
   }
@@ -142,6 +166,12 @@ export default function HomePage() {
                 className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
               />
             </div>
+
+            {mensagemErro && (
+              <p className="text-sm text-red-400 bg-red-950/50 border border-red-800 rounded-lg p-3">
+                {mensagemErro}
+              </p>
+            )}
 
             <button
               type="submit"

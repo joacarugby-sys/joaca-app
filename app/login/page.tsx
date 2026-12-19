@@ -20,18 +20,31 @@ export default function LoginPage() {
     setErro('');
 
     if (isSignUp) {
-      const { data, error } = await supabase.auth.signUp({ email, password });
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            nome_completo: nome,
+            posicao: posicao,
+          },
+        },
+      });
+
       if (error) {
         setErro(error.message);
       } else if (data.user) {
-        await supabase.from('profiles').insert({
+        // Garantia extra caso o perfil ainda não tenha sido lido
+        await supabase.from('profiles').upsert({
           id: data.user.id,
           nome_completo: nome,
           email,
-          posicao,
+          posicao: posicao || null,
           role: 'atleta',
+          status_saude: 'disponivel',
         });
         router.push('/');
+        router.refresh();
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -39,6 +52,7 @@ export default function LoginPage() {
         setErro('E-mail ou senha inválidos.');
       } else {
         router.push('/');
+        router.refresh();
       }
     }
     setLoading(false);
@@ -63,7 +77,7 @@ export default function LoginPage() {
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
                   className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
-                  placeholder="Ex: João Silva"
+                  placeholder="Ex: Gabriel Gattino Réus"
                 />
               </div>
               <div>
@@ -73,7 +87,7 @@ export default function LoginPage() {
                   value={posicao}
                   onChange={(e) => setPosicao(e.target.value)}
                   className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
-                  placeholder="Ex: Pilar, Abertura, Ponta..."
+                  placeholder="Ex: Scrum Half, Pilar, Abertura..."
                 />
               </div>
             </>
@@ -104,7 +118,11 @@ export default function LoginPage() {
             />
           </div>
 
-          {erro && <p className="text-red-400 text-sm">{erro}</p>}
+          {erro && (
+            <p className="text-red-400 text-sm bg-red-950/50 border border-red-800 rounded-lg p-2.5">
+              {erro}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -116,7 +134,10 @@ export default function LoginPage() {
         </form>
 
         <button
-          onClick={() => setIsSignUp(!isSignUp)}
+          onClick={() => {
+            setIsSignUp(!isSignUp);
+            setErro('');
+          }}
           className="w-full text-center text-sm text-zinc-400 hover:text-white mt-4"
         >
           {isSignUp ? 'Já tem conta? Faça login' : 'Primeiro acesso? Cadastre-se aqui'}
