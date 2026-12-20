@@ -1,26 +1,71 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@layer base {
+  body {
+    font-family: var(--font-montserrat), sans-serif;
+    background-color: #01263E;
+    color: #E1E0D5;
+  }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  h1, h2, .font-display {
+    font-family: var(--font-antonio), sans-serif;
+    letter-spacing: 0.03em;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Mapeamento automático para a Identidade Visual Oficial do Joaca Rugby Clube */
+@media screen {
+  .bg-zinc-950 {
+    background-color: #01263E !important;
+  }
+
+  .bg-zinc-900 {
+    background-color: #043250 !important;
+  }
+
+  .bg-zinc-800,
+  .bg-zinc-800\/60,
+  .bg-zinc-800\/40 {
+    background-color: #0B5A86 !important;
+  }
+
+  .border-zinc-800,
+  .border-zinc-700,
+  .border-zinc-700\/60 {
+    border-color: rgba(147, 206, 235, 0.28) !important;
+  }
+
+  .text-zinc-400,
+  .text-zinc-300 {
+    color: #E1E0D5 !important;
+  }
+
+  /* Substitui o verde genérico pelo Azul Royal (#2E56A1) e Azul Claro (#93CEEB) do Joaca */
+  .text-emerald-400,
+  .text-emerald-300 {
+    color: #93CEEB !important;
+  }
+
+  .bg-emerald-600 {
+    background-color: #2E56A1 !important;
+  }
+
+  .hover\:bg-emerald-500:hover {
+    background-color: #3a68bf !important;
+  }
+
+  /* Destaque Laranja dos olhos da coruja (#EF8F02) para ações de confirmação/alerta */
+  .bg-amber-600 {
+    background-color: #EF8F02 !important;
+    color: #040404 !important;
+  }
+
+  .hover\:bg-amber-500:hover {
+    background-color: #ff9f1a !important;
+  }
+
+  .text-amber-400,
+  .text-amber-300 {
+    color: #EF8F02 !important;
+  }
 }

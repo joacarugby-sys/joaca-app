@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
+import { EscudoJoaca } from '../../components/EscudoJoaca';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -61,6 +62,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-zinc-950 text-white p-4">
       <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
+        <EscudoJoaca className="w-16 h-18 mx-auto mb-2" />
         <h1 className="text-2xl font-bold text-center text-emerald-400">Joaca Rugby Clube</h1>
         <p className="text-sm text-zinc-400 text-center mt-1 mb-6">
           Portal do Atleta & Comissão Técnica — PIE Alto Rendimento
