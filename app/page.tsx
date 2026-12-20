@@ -140,6 +140,12 @@ export default function HomePage() {
                 >
                   🩺 Painel Técnico
                 </Link>
+                <Link
+                  href="/relatorios"
+                  className="text-xs sm:text-sm bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/30 px-3 py-1.5 rounded-lg font-medium transition"
+                >
+                  📊 Relatórios
+                </Link>
               </>
             )}
 
