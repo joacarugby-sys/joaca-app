@@ -37,7 +37,12 @@ type RegistroChamada = {
   evento_id: string;
   aluno_id: string;
   status: 'presente' | 'ausente' | 'justificado';
+  origem: 'professor' | 'atleta' | 'ambos';
+  validado_professor: boolean;
+  is_tardio: boolean;
+  outra_turma: boolean;
   justificativa: string | null;
+  alunos_clube?: { nome_completo: string; posicao: string | null } | null;
 };
 
 export default function TurmasPage() {
@@ -48,7 +53,6 @@ export default function TurmasPage() {
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
 
-  // Dados
   const [turmas, setTurmas] = useState<Turma[]>([]);
   const [turmaSelecionadaId, setTurmaSelecionadaId] = useState<string>('');
   const [alunosDaTurma, setAlunosDaTurma] = useState<Aluno[]>([]);
@@ -163,7 +167,10 @@ export default function TurmasPage() {
     if (resTreinos.data) {
       setTreinosDaTurma(resTreinos.data);
       if (resTreinos.data.length > 0) {
-        setTreinoSelecionadoId(resTreinos.data[0].id);
+        const aindaExiste = resTreinos.data.some((t) => t.id === treinoSelecionadoId);
+        if (!aindaExiste) {
+          setTreinoSelecionadoId(resTreinos.data[0].id);
+        }
       } else {
         setTreinoSelecionadoId('');
         setChamadas([]);
@@ -174,9 +181,9 @@ export default function TurmasPage() {
   async function carregarChamadaDoTreino(eventoId: string) {
     const { data } = await supabase
       .from('chamadas_treino')
-      .select('*')
+      .select('*, alunos_clube(nome_completo, posicao)')
       .eq('evento_id', eventoId);
-    setChamadas(data || []);
+    setChamadas((data as any) || []);
   }
 
   async function criarTurma(e: React.FormEvent) {
@@ -280,7 +287,7 @@ export default function TurmasPage() {
     setDataHoraTreino('');
     await carregarDetalhesDaTurma(turmaSelecionadaId);
     if (novoEvento) setTreinoSelecionadoId(novoEvento.id);
-    mostrarFeedback('Treino criado! Marque a chamada abaixo.');
+    mostrarFeedback('Treino criado!');
   }
 
   async function marcarChamada(
@@ -296,12 +303,21 @@ export default function TurmasPage() {
     }
 
     setErro('');
+    const existente = chamadas.find((c) => c.aluno_id === alunoId);
+    // Unifica origens caso o atleta já tenha feito check-in
+    const novaOrigem =
+      existente && (existente.origem === 'atleta' || existente.origem === 'ambos')
+        ? 'ambos'
+        : 'professor';
+
     const { error } = await supabase.from('chamadas_treino').upsert(
       {
         evento_id: treinoSelecionadoId,
         aluno_id: alunoId,
         status,
-        origem: 'professor',
+        origem: novaOrigem,
+        validado_professor: true,
+        is_tardio: false,
         atualizado_por: userId,
         atualizado_em: new Date().toISOString(),
       },
@@ -316,6 +332,64 @@ export default function TurmasPage() {
     await carregarChamadaDoTreino(treinoSelecionadoId);
   }
 
+  async function responderCheckinEspecial(
+    chamada: RegistroChamada,
+    aprovar: boolean,
+    isTardio: boolean
+  ) {
+    if (!userId) return;
+    setErro('');
+
+    if (aprovar) {
+      const { error } = await supabase
+        .from('chamadas_treino')
+        .update({
+          status: 'presente',
+          origem: 'ambos',
+          validado_professor: true,
+          is_tardio: false,
+          justificativa: isTardio ? 'check-in tardio do atleta' : chamada.justificativa,
+          atualizado_por: userId,
+          atualizado_em: new Date().toISOString(),
+        })
+        .eq('id', chamada.id);
+
+      if (error) {
+        setErro('Erro ao aprovar check-in: ' + error.message);
+        return;
+      }
+
+      if (isTardio) {
+        await supabase
+          .from('eventos')
+          .update({
+            motivo_alteracao: 'check-in tardio do atleta',
+          })
+          .eq('id', chamada.evento_id);
+      }
+
+      mostrarFeedback(
+        isTardio
+          ? 'Check-in tardio aprovado como correção!'
+          : 'Presença de atleta de outra turma confirmada!'
+      );
+    } else {
+      const { error } = await supabase
+        .from('chamadas_treino')
+        .delete()
+        .eq('id', chamada.id);
+
+      if (error) {
+        setErro('Erro ao recusar check-in: ' + error.message);
+        return;
+      }
+      mostrarFeedback('Check-in recusado.');
+    }
+
+    await carregarChamadaDoTreino(treinoSelecionadoId);
+    await carregarDetalhesDaTurma(turmaSelecionadaId);
+  }
+
   async function confirmarListaTreino() {
     if (!userId || !treinoSelecionadoId) return;
     if (modoCorrecao && !motivoCorrecao.trim()) {
@@ -324,6 +398,27 @@ export default function TurmasPage() {
     }
 
     setErro('');
+
+    // Valida todos os check-ins pendentes dos atletas da turma ao confirmar a lista
+    const pendentesDaTurma = chamadas.filter(
+      (c) => !c.is_tardio && !c.outra_turma && !c.validado_professor
+    );
+
+    if (pendentesDaTurma.length > 0) {
+      await supabase
+        .from('chamadas_treino')
+        .update({
+          validado_professor: true,
+          origem: 'ambos',
+          atualizado_por: userId,
+          atualizado_em: new Date().toISOString(),
+        })
+        .in(
+          'id',
+          pendentesDaTurma.map((p) => p.id)
+        );
+    }
+
     const { error } = await supabase
       .from('eventos')
       .update({
@@ -341,37 +436,9 @@ export default function TurmasPage() {
 
     setModoCorrecao(false);
     setMotivoCorrecao('');
+    await carregarChamadaDoTreino(treinoSelecionadoId);
     await carregarDetalhesDaTurma(turmaSelecionadaId);
     mostrarFeedback('Lista de presença confirmada e travada para relatório!');
-  }
-
-  function copiarListaConfirmada() {
-    const turmaAtual = turmas.find((t) => t.id === turmaSelecionadaId);
-    const treinoAtual = treinosDaTurma.find((t) => t.id === treinoSelecionadoId);
-    if (!turmaAtual || !treinoAtual) return;
-
-    const linhas = alunosDaTurma.map((aluno) => {
-      const reg = chamadas.find((c) => c.aluno_id === aluno.id);
-      const st = reg ? reg.status.toUpperCase() : 'AUSENTE';
-      return `- ${aluno.nome_completo} (${aluno.posicao || 'Atleta'}): ${st}`;
-    });
-
-    const totalPresentes = chamadas.filter((c) => c.status === 'presente').length;
-    const texto = [
-      `LISTA DE FREQUÊNCIA - JOACA RUGBY CLUBE`,
-      `Projeto: ${turmaAtual.projeto_vinculado || 'Clube'}`,
-      `Turma: ${turmaAtual.nome}`,
-      `Treino: ${treinoAtual.titulo}`,
-      `Local: ${treinoAtual.local}`,
-      `Data/Hora: ${new Date(treinoAtual.data_hora).toLocaleString('pt-BR')}`,
-      `Status da Lista: ${treinoAtual.status_treino.toUpperCase()}`,
-      `Total Presentes: ${totalPresentes}/${alunosDaTurma.length}`,
-      ``,
-      ...linhas,
-    ].join('\n');
-
-    navigator.clipboard.writeText(texto);
-    mostrarFeedback('Lista de frequência copiada!');
   }
 
   function mostrarFeedback(msg: string) {
@@ -397,10 +464,15 @@ export default function TurmasPage() {
   const treinoAtual = treinosDaTurma.find((t) => t.id === treinoSelecionadoId);
   const listaBloqueada = treinoAtual?.status_treino === 'confirmado' && !modoCorrecao;
 
+  // Separação de filas especiais conforme especificação
+  const filaTardios = chamadas.filter((c) => c.is_tardio && !c.validado_professor);
+  const filaOutraTurma = chamadas.filter(
+    (c) => c.outra_turma && !alunosDaTurma.some((a) => a.id === c.aluno_id)
+  );
+
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
       <div className="max-w-4xl mx-auto space-y-6">
-        {/* Cabeçalho */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
           <div>
             <h1 className="text-xl font-bold text-emerald-400">Turmas, Alunos & Chamada</h1>
@@ -410,17 +482,11 @@ export default function TurmasPage() {
           </div>
           <div className="flex items-center gap-2">
             <Link
-              href="/painel"
-              className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg transition"
+              href="/relatorios"
+              className="text-xs bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 px-3 py-2 rounded-lg transition"
             >
-              🩺 Painel Técnico
+              📊 Relatórios
             </Link>
-            <Link
-                  href="/relatorios"
-                  className="text-xs sm:text-sm bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/30 px-3 py-1.5 rounded-lg font-medium transition"
-                >
-                  📊 Relatórios
-                </Link>
             <Link
               href="/"
               className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg transition"
@@ -471,61 +537,48 @@ export default function TurmasPage() {
           {mostrarFormTurma && (
             <form onSubmit={criarTurma} className="pt-4 border-t border-zinc-800 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Nome da Turma</label>
-                  <input
-                    type="text"
-                    required
-                    value={nomeTurma}
-                    onChange={(e) => setNomeTurma(e.target.value)}
-                    placeholder="Ex: Adulto Masculino XV, Adulto Feminino Sevens"
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Categoria</label>
-                  <select
-                    value={categoriaTurma}
-                    onChange={(e) => setCategoriaTurma(e.target.value)}
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
-                  >
-                    <option value="adulto_masculino">Adulto Masculino</option>
-                    <option value="adulto_feminino">Adulto Feminino</option>
-                    <option value="misto">Misto / Treino Integrado</option>
-                  </select>
-                </div>
+                <input
+                  type="text"
+                  required
+                  value={nomeTurma}
+                  onChange={(e) => setNomeTurma(e.target.value)}
+                  placeholder="Nome da Turma (Ex: Adulto Masculino)"
+                  className="rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
+                />
+                <select
+                  value={categoriaTurma}
+                  onChange={(e) => setCategoriaTurma(e.target.value)}
+                  className="rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
+                >
+                  <option value="adulto_masculino">Adulto Masculino</option>
+                  <option value="adulto_feminino">Adulto Feminino</option>
+                  <option value="misto">Misto / Integrado</option>
+                </select>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Local Padrão</label>
-                  <input
-                    type="text"
-                    required
-                    value={localTurma}
-                    onChange={(e) => setLocalTurma(e.target.value)}
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Dias e Horários</label>
-                  <input
-                    type="text"
-                    value={horariosTurma}
-                    onChange={(e) => setHorariosTurma(e.target.value)}
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Projeto Vinculado (Opcional)</label>
-                  <input
-                    type="text"
-                    value={projetoTurma}
-                    onChange={(e) => setProjetoTurma(e.target.value)}
-                    placeholder="Ex: PIE Alto Rendimento"
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
-                  />
-                </div>
+                <input
+                  type="text"
+                  required
+                  value={localTurma}
+                  onChange={(e) => setLocalTurma(e.target.value)}
+                  placeholder="Local Padrão"
+                  className="rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
+                />
+                <input
+                  type="text"
+                  value={horariosTurma}
+                  onChange={(e) => setHorariosTurma(e.target.value)}
+                  placeholder="Dias e Horários"
+                  className="rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
+                />
+                <input
+                  type="text"
+                  value={projetoTurma}
+                  onChange={(e) => setProjetoTurma(e.target.value)}
+                  placeholder="Projeto (Ex: PIE Alto Rendimento)"
+                  className="rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
+                />
               </div>
 
               <button
@@ -562,7 +615,7 @@ export default function TurmasPage() {
                   type="text"
                   value={posicaoAluno}
                   onChange={(e) => setPosicaoAluno(e.target.value)}
-                  placeholder="Posição (Ex: Pilar, Ponta)"
+                  placeholder="Posição"
                   className="rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-2 text-xs text-white"
                 />
                 <div className="flex gap-2">
@@ -583,10 +636,9 @@ export default function TurmasPage() {
                 </div>
               </form>
 
-              {/* Atalho para adicionar atleta já cadastrado em outra turma */}
               {todosAlunos.length > alunosDaTurma.length && (
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="text-zinc-400">Ou vincular atleta já cadastrado:</span>
+                  <span className="text-zinc-400">Vincular atleta já cadastrado:</span>
                   <select
                     onChange={(e) => {
                       if (e.target.value) {
@@ -601,7 +653,7 @@ export default function TurmasPage() {
                       .filter((a) => !alunosDaTurma.some((ta) => ta.id === a.id))
                       .map((a) => (
                         <option key={a.id} value={a.id}>
-                          {a.nome_completo} ({a.posicao || 'Sem posição'})
+                          {a.nome_completo}
                         </option>
                       ))}
                   </select>
@@ -625,19 +677,8 @@ export default function TurmasPage() {
 
             {/* SEÇÃO 3: CRIAR TREINO E FAZER LISTA DE PRESENÇA */}
             <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold">Lista de Presença por Treino</h2>
-                {treinoAtual && (
-                  <button
-                    onClick={copiarListaConfirmada}
-                    className="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-1.5 rounded-lg"
-                  >
-                    📋 Copiar Lista
-                  </button>
-                )}
-              </div>
+              <h2 className="text-base font-semibold">Lista de Presença por Treino</h2>
 
-              {/* Criar novo treino rápido para esta turma */}
               <form
                 onSubmit={criarTreinoParaTurma}
                 className="grid grid-cols-1 md:grid-cols-4 gap-3 bg-zinc-800/40 p-3 rounded-xl"
@@ -673,7 +714,6 @@ export default function TurmasPage() {
                 </button>
               </form>
 
-              {/* Seletor do Treino para Chamada */}
               {treinosDaTurma.length === 0 ? (
                 <p className="text-xs text-zinc-400">
                   Crie um treino acima para abrir a lista de chamada desta turma.
@@ -703,33 +743,81 @@ export default function TurmasPage() {
                     )}
                   </div>
 
+                  {/* FILA DE CHECK-INS TARDIOS (Após lista confirmada) */}
+                  {filaTardios.length > 0 && (
+                    <div className="bg-amber-950/30 border border-amber-600/50 rounded-xl p-4 space-y-2">
+                      <h3 className="text-xs font-bold text-amber-300 uppercase">
+                        ⏳ Fila de Check-ins Tardios ({filaTardios.length})
+                      </h3>
+                      <p className="text-[11px] text-zinc-300">
+                        Atletas que registraram check-in após o fechamento da lista:
+                      </p>
+                      {filaTardios.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between bg-zinc-900/90 p-2.5 rounded-lg text-xs"
+                        >
+                          <span>
+                            <strong>{item.alunos_clube?.nome_completo}</strong>
+                          </span>
+                          <div className="flex gap-1.5">
+                            <button
+                              onClick={() => responderCheckinEspecial(item, true, true)}
+                              className="bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 rounded font-semibold"
+                            >
+                              ✓ Aprovar
+                            </button>
+                            <button
+                              onClick={() => responderCheckinEspecial(item, false, true)}
+                              className="bg-red-600/80 hover:bg-red-600 px-2.5 py-1 rounded"
+                            >
+                              Recusar
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {treinoAtual?.motivo_alteracao && (
                     <p className="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/50 p-2.5 rounded-lg">
-                      Última correção registrada: {treinoAtual.motivo_alteracao}
+                      Registro de correção: {treinoAtual.motivo_alteracao}
                     </p>
                   )}
 
-                  {/* Lista de Alunos para Marcar Presença */}
+                  {/* LISTA PRINCIPAL DOS ATLETAS DA TURMA */}
                   {alunosDaTurma.length === 0 ? (
                     <p className="text-xs text-zinc-400">
-                      Cadastre os atletas desta turma na seção acima para fazer a chamada.
+                      Cadastre os atletas desta turma na seção acima.
                     </p>
                   ) : (
                     <div className="divide-y divide-zinc-800 border border-zinc-800 rounded-xl overflow-hidden">
                       {alunosDaTurma.map((aluno) => {
-                        const reg = chamadas.find((c) => c.aluno_id === aluno.id);
+                        const reg = chamadas.find((c) => c.aluno_id === aluno.id && !c.is_tardio);
+                        const fezCheckin = reg && (reg.origem === 'atleta' || reg.origem === 'ambos');
+
                         return (
                           <div
                             key={aluno.id}
-                            className="p-3 bg-zinc-900/80 flex flex-wrap items-center justify-between gap-2"
+                            className={`p-3 flex flex-wrap items-center justify-between gap-2 transition ${
+                              fezCheckin ? 'bg-emerald-950/25' : 'bg-zinc-900/80'
+                            }`}
                           >
                             <div>
-                              <p className="text-sm font-medium text-white">{aluno.nome_completo}</p>
+                              <div className="flex items-center gap-2">
+                                <p className="text-sm font-medium text-white">{aluno.nome_completo}</p>
+                                {fezCheckin && (
+                                  <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full">
+                                    📱 Check-in feito
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-xs text-zinc-400">
                                 {aluno.posicao || 'Atleta'} •{' '}
                                 <span className="text-zinc-200 font-medium">
-                                  {reg ? reg.status.toUpperCase() : 'NÃO MARCADO'}
+                                  {reg ? reg.status.toUpperCase() : 'SEM REGISTRO'}
                                 </span>
+                                {reg?.justificativa ? ` (${reg.justificativa})` : ''}
                               </p>
                             </div>
 
@@ -774,7 +862,45 @@ export default function TurmasPage() {
                     </div>
                   )}
 
-                  {/* Campo de Motivo (se estiver corrigindo) + Botão Confirmar Lista */}
+                  {/* ATLETAS DE OUTRA TURMA QUE FIZERAM CHECK-IN NESTE TREINO */}
+                  {filaOutraTurma.length > 0 && (
+                    <div className="bg-purple-950/30 border border-purple-600/40 rounded-xl p-4 space-y-2">
+                      <h3 className="text-xs font-bold text-purple-300 uppercase">
+                        🔄 Atletas de Outra Turma ({filaOutraTurma.length})
+                      </h3>
+                      {filaOutraTurma.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between bg-zinc-900/90 p-2.5 rounded-lg text-xs"
+                        >
+                          <div>
+                            <strong>{item.alunos_clube?.nome_completo}</strong>
+                            <span className="text-zinc-400 ml-2">
+                              ({item.validado_professor ? 'Confirmado' : 'Aguardando'})
+                            </span>
+                          </div>
+                          {!item.validado_professor && (
+                            <div className="flex gap-1.5">
+                              <button
+                                onClick={() => responderCheckinEspecial(item, true, false)}
+                                className="bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 rounded font-semibold"
+                              >
+                                Confirmar
+                              </button>
+                              <button
+                                onClick={() => responderCheckinEspecial(item, false, false)}
+                                className="bg-red-600/80 hover:bg-red-600 px-2.5 py-1 rounded"
+                              >
+                                Recusar
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Campo de Motivo + Botão Confirmar Lista */}
                   {!listaBloqueada && alunosDaTurma.length > 0 && (
                     <div className="space-y-3 pt-2">
                       {modoCorrecao && (

@@ -7,31 +7,39 @@ import Link from 'next/link';
 
 type Evento = {
   id: string;
+  turma_id: string | null;
   titulo: string;
   tipo: 'treino_campo' | 'jogo' | 'reuniao';
   competicao: string | null;
   local: string;
   data_hora: string;
   descricao: string | null;
+  status_treino: 'agendado' | 'confirmado' | 'cancelado';
+  turmas?: { nome: string } | null;
 };
 
-type Presenca = {
+type ChamadaAtleta = {
   id: string;
   evento_id: string;
-  atleta_id: string;
-  status: 'confirmado' | 'presente' | 'ausente' | 'justificado';
+  aluno_id: string;
+  status: 'presente' | 'ausente' | 'justificado';
+  validado_professor: boolean;
+  is_tardio: boolean;
   justificativa: string | null;
 };
 
 export default function CalendarioPage() {
   const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
+  const [alunoId, setAlunoId] = useState<string | null>(null);
+  const [minhasTurmasIds, setMinhasTurmasIds] = useState<string[]>([]);
   const [role, setRole] = useState<string>('atleta');
   const [eventos, setEventos] = useState<Evento[]>([]);
-  const [minhasPresencas, setMinhasPresencas] = useState<Record<string, Presenca>>({});
-  const [contagemPresencas, setContagemPresencas] = useState<Record<string, number>>({});
+  const [minhasChamadas, setMinhasChamadas] = useState<Record<string, ChamadaAtleta>>({});
+  const [filtroTurma, setFiltroTurma] = useState<string>('todas');
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const [aviso, setAviso] = useState('');
 
   // Campos do formulário para Comissão Técnica (Staff)
   const [mostrarFormStaff, setMostrarFormStaff] = useState(false);
@@ -60,7 +68,7 @@ export default function CalendarioPage() {
 
       const { data: perfil } = await supabase
         .from('profiles')
-        .select('role')
+        .select('nome_completo, role')
         .eq('id', user.id)
         .maybeSingle();
 
@@ -68,75 +76,156 @@ export default function CalendarioPage() {
         setRole(perfil.role);
       }
 
-      await carregarEventosEPresencas(user.id);
+      // Localiza ou vincula o atleta na tabela alunos_clube
+      let idAlunoEncontrado: string | null = null;
+      const { data: alunoPorProfile } = await supabase
+        .from('alunos_clube')
+        .select('id')
+        .eq('profile_id', user.id)
+        .maybeSingle();
+
+      if (alunoPorProfile) {
+        idAlunoEncontrado = alunoPorProfile.id;
+      } else if (perfil?.nome_completo) {
+        const { data: alunoPorNome } = await supabase
+          .from('alunos_clube')
+          .select('id')
+          .ilike('nome_completo', perfil.nome_completo.trim())
+          .maybeSingle();
+
+        if (alunoPorNome) {
+          idAlunoEncontrado = alunoPorNome.id;
+          await supabase
+            .from('alunos_clube')
+            .update({ profile_id: user.id })
+            .eq('id', alunoPorNome.id);
+        }
+      }
+
+      setAlunoId(idAlunoEncontrado);
+
+      if (idAlunoEncontrado) {
+        const { data: vinculos } = await supabase
+          .from('turma_alunos')
+          .select('turma_id')
+          .eq('aluno_id', idAlunoEncontrado);
+        if (vinculos) {
+          setMinhasTurmasIds(vinculos.map((v) => v.turma_id));
+        }
+      }
+
+      await carregarEventosEChamadas(idAlunoEncontrado);
       setCarregando(false);
     }
     inicializar();
   }, [router]);
 
-  async function carregarEventosEPresencas(uid: string) {
+  async function carregarEventosEChamadas(aid: string | null) {
     setErro('');
     const { data: listaEventos, error: erroEventos } = await supabase
       .from('eventos')
-      .select('*')
-      .order('data_hora', { ascending: true });
+      .select('*, turmas(nome)')
+      .neq('status_treino', 'cancelado')
+      .order('data_hora', { ascending: false });
 
     if (erroEventos) {
-      setErro('Erro ao carregar eventos: ' + erroEventos.message);
+      setErro('Erro ao carregar agenda: ' + erroEventos.message);
       return;
     }
 
     setEventos(listaEventos || []);
 
-    const { data: listaPresencas } = await supabase
-      .from('presencas')
-      .select('*');
+    if (aid) {
+      const { data: listaChamadas } = await supabase
+        .from('chamadas_treino')
+        .select('*')
+        .eq('aluno_id', aid);
 
-    if (listaPresencas) {
-      const mapaMinhas: Record<string, Presenca> = {};
-      const mapaContagem: Record<string, number> = {};
-
-      listaPresencas.forEach((p: Presenca) => {
-        if (p.atleta_id === uid) {
-          mapaMinhas[p.evento_id] = p;
-        }
-        if (p.status === 'confirmado' || p.status === 'presente') {
-          mapaContagem[p.evento_id] = (mapaContagem[p.evento_id] || 0) + 1;
-        }
-      });
-
-      setMinhasPresencas(mapaMinhas);
-      setContagemPresencas(mapaContagem);
+      if (listaChamadas) {
+        const mapa: Record<string, ChamadaAtleta> = {};
+        listaChamadas.forEach((c: ChamadaAtleta) => {
+          mapa[c.evento_id] = c;
+        });
+        setMinhasChamadas(mapa);
+      }
     }
   }
 
-  async function registrarPresenca(
-    eventoId: string,
-    status: 'confirmado' | 'presente' | 'justificado',
+  async function registrarCheckinAtleta(
+    evento: Evento,
+    status: 'presente' | 'justificado',
     justificativaTexto: string | null = null
   ) {
-    if (!userId) return;
-    setErro('');
-
-    const { error } = await supabase.from('presencas').upsert(
-      {
-        evento_id: eventoId,
-        atleta_id: userId,
-        status,
-        justificativa: justificativaTexto,
-        registrado_em: new Date().toISOString(),
-      },
-      { onConflict: 'evento_id,atleta_id' }
-    );
-
-    if (error) {
-      setErro('Erro ao atualizar presença: ' + error.message);
+    if (!alunoId) {
+      setErro(
+        'Seu cadastro ainda não foi vinculado a uma turma pelo professor. Peça ao treinador para incluir seu nome em /turmas.'
+      );
       return;
+    }
+
+    const agora = new Date();
+    const inicioEvento = new Date(evento.data_hora);
+    if (status === 'presente' && inicioEvento > agora) {
+      setErro('O check-in só é liberado após o horário de início do treino.');
+      return;
+    }
+
+    setErro('');
+    const jaConfirmado = evento.status_treino === 'confirmado';
+    const outraTurma = evento.turma_id ? !minhasTurmasIds.includes(evento.turma_id) : false;
+    const dispositivo =
+      typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 80) : 'web';
+
+    const existente = minhasChamadas[evento.id];
+
+    if (existente) {
+      if (existente.validado_professor) {
+        setErro('Esta presença já foi confirmada pelo professor.');
+        return;
+      }
+      const { error } = await supabase
+        .from('chamadas_treino')
+        .update({
+          status,
+          justificativa: justificativaTexto,
+          atualizado_em: new Date().toISOString(),
+        })
+        .eq('id', existente.id);
+
+      if (error) {
+        setErro('Erro ao atualizar check-in: ' + error.message);
+        return;
+      }
+    } else {
+      const { error } = await supabase.from('chamadas_treino').insert({
+        evento_id: evento.id,
+        aluno_id: alunoId,
+        status,
+        origem: 'atleta',
+        validado_professor: false,
+        is_tardio: jaConfirmado,
+        outra_turma: outraTurma,
+        justificativa: justificativaTexto,
+        dispositivo_info: dispositivo,
+      });
+
+      if (error) {
+        setErro('Erro ao registrar check-in: ' + error.message);
+        return;
+      }
     }
 
     setJustificandoEventoId(null);
     setTextoJustificativa('');
-    await carregarEventosEPresencas(userId);
+
+    if (jaConfirmado) {
+      setAviso('Check-in tardio enviado — aguardando aprovação do professor.');
+    } else {
+      setAviso('Presença registrada — aguardando confirmação do professor.');
+    }
+    setTimeout(() => setAviso(''), 4000);
+
+    await carregarEventosEChamadas(alunoId);
   }
 
   async function criarEvento(e: React.FormEvent) {
@@ -162,14 +251,13 @@ export default function CalendarioPage() {
       setCompeticao('');
       setDescricao('');
       setMostrarFormStaff(false);
-      await carregarEventosEPresencas(userId);
+      await carregarEventosEChamadas(alunoId);
     }
     setSalvandoEvento(false);
   }
 
   function formatarDataHora(iso: string) {
-    const data = new Date(iso);
-    return data.toLocaleString('pt-BR', {
+    return new Date(iso).toLocaleString('pt-BR', {
       weekday: 'short',
       day: '2-digit',
       month: '2-digit',
@@ -178,161 +266,161 @@ export default function CalendarioPage() {
     });
   }
 
-  function badgeTipo(tipoEvento: string) {
-    if (tipoEvento === 'jogo') return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
-    if (tipoEvento === 'reuniao') return 'bg-sky-500/20 text-sky-300 border-sky-500/40';
-    return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
-  }
-
-  function labelTipo(tipoEvento: string) {
-    if (tipoEvento === 'jogo') return 'Jogo / Competição';
-    if (tipoEvento === 'reuniao') return 'Reunião / Vídeo';
-    return 'Treino de Campo';
-  }
-
   if (carregando) {
-    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando calendário...</div>;
+    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando treinos...</div>;
   }
+
+  // Ordena priorizando os treinos das turmas do próprio atleta
+  const eventosOrdenados = [...eventos]
+    .filter((ev) => {
+      if (filtroTurma === 'minhas') {
+        return ev.turma_id && minhasTurmasIds.includes(ev.turma_id);
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const aMinha = a.turma_id && minhasTurmasIds.includes(a.turma_id) ? 1 : 0;
+      const bMinha = b.turma_id && minhasTurmasIds.includes(b.turma_id) ? 1 : 0;
+      if (aMinha !== bMinha) return bMinha - aMinha;
+      return new Date(b.data_hora).getTime() - new Date(a.data_hora).getTime();
+    });
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
       <div className="max-w-2xl mx-auto space-y-6">
-        {/* Cabeçalho e Navegação */}
         <header className="flex items-center justify-between border-b border-zinc-800 pb-4">
           <div>
-            <h1 className="text-xl font-bold text-emerald-400">Calendário & Presenças</h1>
+            <h1 className="text-xl font-bold text-emerald-400">Check-in & Agenda de Treinos</h1>
             <p className="text-xs text-zinc-400">Joaca Rugby • Alto Rendimento PIE</p>
           </div>
           <Link
             href="/"
             className="text-sm bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-lg transition"
           >
-            ← Treinos Extras
+            ← Início
           </Link>
         </header>
+
+        {!alunoId && (
+          <div className="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/50 rounded-xl p-3">
+            Seu perfil ainda não está vinculado à lista de atletas de uma turma. Caso não consiga fazer check-in, solicite ao professor seu cadastro em <strong>Turmas</strong> com o mesmo nome completo.
+          </div>
+        )}
 
         {erro && (
           <p className="text-sm text-red-400 bg-red-950/50 border border-red-800 rounded-lg p-3">
             {erro}
           </p>
         )}
+        {aviso && (
+          <p className="text-sm text-emerald-300 bg-emerald-950/50 border border-emerald-800 rounded-lg p-3">
+            {aviso}
+          </p>
+        )}
 
-        {/* Botão e Formulário exclusivo para Comissão Técnica (Staff) */}
+        {/* Filtro rápido */}
+        <div className="flex gap-2">
+          <button
+            onClick={() => setFiltroTurma('todas')}
+            className={`text-xs px-3 py-1.5 rounded-lg border transition ${
+              filtroTurma === 'todas'
+                ? 'bg-emerald-600 border-emerald-500 text-white'
+                : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+            }`}
+          >
+            Todos os Treinos
+          </button>
+          <button
+            onClick={() => setFiltroTurma('minhas')}
+            className={`text-xs px-3 py-1.5 rounded-lg border transition ${
+              filtroTurma === 'minhas'
+                ? 'bg-emerald-600 border-emerald-500 text-white'
+                : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+            }`}
+          >
+            Minhas Turmas
+          </button>
+        </div>
+
+        {/* Formulário exclusivo para Comissão Técnica (Eventos / Jogos avulsos) */}
         {isStaff && (
           <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-base font-semibold text-emerald-400">Gestão da Agenda (Comissão)</h2>
-                <p className="text-xs text-zinc-400">Agende treinos na Toca da Coruja ou etapas oficiais</p>
+                <h2 className="text-sm font-semibold text-emerald-400">Agendar Jogo / Evento Geral</h2>
+                <p className="text-xs text-zinc-400">Para treinos regulares por turma, use a aba Turmas</p>
               </div>
               <button
                 onClick={() => setMostrarFormStaff(!mostrarFormStaff)}
-                className="bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold px-3 py-2 rounded-lg transition"
+                className="bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold px-3 py-2 rounded-lg transition"
               >
                 {mostrarFormStaff ? 'Fechar' : '+ Novo Evento'}
               </button>
             </div>
 
             {mostrarFormStaff && (
-              <form onSubmit={criarEvento} className="mt-4 pt-4 border-t border-zinc-800 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Título do Evento</label>
-                    <input
-                      type="text"
-                      required
-                      value={titulo}
-                      onChange={(e) => setTitulo(e.target.value)}
-                      placeholder="Ex: Treino Tático XV ou Catarinense Sevens"
-                      className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Tipo</label>
-                    <select
-                      value={tipo}
-                      onChange={(e) => setTipo(e.target.value as any)}
-                      className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-sm"
-                    >
-                      <option value="treino_campo">Treino de Campo</option>
-                      <option value="jogo">Jogo / Competição</option>
-                      <option value="reuniao">Reunião / Análise de Vídeo</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Local</label>
-                    <input
-                      type="text"
-                      required
-                      value={local}
-                      onChange={(e) => setLocal(e.target.value)}
-                      placeholder="Toca da Coruja, Praia da Joaquina..."
-                      className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Data e Hora</label>
-                    <input
-                      type="datetime-local"
-                      required
-                      value={dataHora}
-                      onChange={(e) => setDataHora(e.target.value)}
-                      className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-sm"
-                    />
-                  </div>
-                </div>
-
-                {tipo === 'jogo' && (
-                  <div>
-                    <label className="block text-xs text-zinc-400 mb-1">Competição</label>
-                    <input
-                      type="text"
-                      value={competicao}
-                      onChange={(e) => setCompeticao(e.target.value)}
-                      placeholder="Ex: Catarinense Sevens, Catarinense XV, Super 12"
-                      className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-sm"
-                    />
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Observações / Material (opcional)</label>
+              <form onSubmit={criarEvento} className="mt-4 pt-4 border-t border-zinc-800 space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <input
                     type="text"
-                    value={descricao}
-                    onChange={(e) => setDescricao(e.target.value)}
-                    placeholder="Ex: Levar chuteira de trava, protetor bucal e colete..."
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-sm"
+                    required
+                    value={titulo}
+                    onChange={(e) => setTitulo(e.target.value)}
+                    placeholder="Título (Ex: Etapa Catarinense Sevens)"
+                    className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                  />
+                  <select
+                    value={tipo}
+                    onChange={(e) => setTipo(e.target.value as any)}
+                    className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                  >
+                    <option value="jogo">Jogo / Competição</option>
+                    <option value="treino_campo">Treino Geral</option>
+                    <option value="reuniao">Reunião / Vídeo</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={local}
+                    onChange={(e) => setLocal(e.target.value)}
+                    placeholder="Local"
+                    className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                  />
+                  <input
+                    type="datetime-local"
+                    required
+                    value={dataHora}
+                    onChange={(e) => setDataHora(e.target.value)}
+                    className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={salvandoEvento}
-                  className="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2.5 rounded-lg text-sm transition"
+                  className="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2 rounded-lg text-xs"
                 >
-                  {salvandoEvento ? 'Publicando...' : 'Publicar no Calendário'}
+                  {salvandoEvento ? 'Publicando...' : 'Publicar Evento'}
                 </button>
               </form>
             )}
           </section>
         )}
 
-        {/* Lista de Eventos */}
+        {/* Lista de Treinos para Check-in */}
         <section className="space-y-4">
-          {eventos.length === 0 ? (
+          {eventosOrdenados.length === 0 ? (
             <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
-              Nenhum treino ou jogo cadastrado no calendário ainda.
+              Nenhum treino disponível para check-in no momento.
             </div>
           ) : (
-            eventos.map((ev) => {
-              const minha = minhasPresencas[ev.id];
-              const totalConfirmados = contagemPresencas[ev.id] || 0;
+            eventosOrdenados.map((ev) => {
+              const minha = minhasChamadas[ev.id];
+              const jaComecou = new Date(ev.data_hora) <= new Date();
+              const isOutraTurma = ev.turma_id && !minhasTurmasIds.includes(ev.turma_id);
 
               return (
                 <div
@@ -341,78 +429,83 @@ export default function CalendarioPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span
-                        className={`inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full border mb-1.5 ${badgeTipo(
-                          ev.tipo
-                        )}`}
-                      >
-                        {labelTipo(ev.tipo)}
-                        {ev.competicao ? ` • ${ev.competicao}` : ''}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                        {ev.turmas?.nome && (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            {ev.turmas.nome}
+                          </span>
+                        )}
+                        {isOutraTurma && (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                            Outra turma
+                          </span>
+                        )}
+                        {ev.status_treino === 'confirmado' && (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">
+                            Lista fechada
+                          </span>
+                        )}
+                      </div>
                       <h3 className="text-base font-semibold text-white">{ev.titulo}</h3>
                       <p className="text-xs text-zinc-400 mt-0.5">
                         📅 {formatarDataHora(ev.data_hora)} • 📍 {ev.local}
                       </p>
                     </div>
-
-                    <div className="text-right shrink-0">
-                      <span className="text-xs bg-zinc-800 text-zinc-300 px-2.5 py-1 rounded-lg">
-                        👥 {totalConfirmados}
-                      </span>
-                    </div>
                   </div>
 
-                  {ev.descricao && (
-                    <p className="text-xs text-zinc-300 bg-zinc-800/50 p-2.5 rounded-lg">
-                      {ev.descricao}
-                    </p>
+                  {/* Status atual do check-in do atleta */}
+                  {minha && (
+                    <div
+                      className={`text-xs p-2.5 rounded-lg border ${
+                        minha.validado_professor
+                          ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-300'
+                          : 'bg-amber-950/40 border-amber-700/50 text-amber-200'
+                      }`}
+                    >
+                      {minha.validado_professor
+                        ? `✓ Presença confirmada pelo professor (${minha.status.toUpperCase()})`
+                        : minha.is_tardio
+                        ? '⏳ Check-in tardio — aguardando aprovação do professor'
+                        : '⏳ Presença registrada — aguardando confirmação do professor'}
+                    </div>
                   )}
 
-                  {/* Botões de Confirmação / Check-in do Atleta */}
-                  <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center gap-2">
-                    <button
-                      onClick={() => registrarPresenca(ev.id, 'confirmado')}
-                      className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition ${
-                        minha?.status === 'confirmado'
-                          ? 'bg-emerald-600 border-emerald-500 text-white'
-                          : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:border-emerald-500'
-                      }`}
-                    >
-                      ✓ Vou participar
-                    </button>
+                  {/* Botões de ação */}
+                  {!minha?.validado_professor && (
+                    <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center gap-2">
+                      {jaComecou ? (
+                        <button
+                          onClick={() => registrarCheckinAtleta(ev, 'presente')}
+                          className={`text-xs font-semibold px-4 py-2 rounded-lg border transition ${
+                            minha?.status === 'presente'
+                              ? 'bg-emerald-600 border-emerald-500 text-white'
+                              : 'bg-emerald-600/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-600 hover:text-white'
+                          }`}
+                        >
+                          ✓ Eu estive neste treino
+                        </button>
+                      ) : (
+                        <span className="text-xs text-zinc-500 italic">
+                          Check-in libera no horário do treino
+                        </span>
+                      )}
 
-                    <button
-                      onClick={() => registrarPresenca(ev.id, 'presente')}
-                      className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition ${
-                        minha?.status === 'presente'
-                          ? 'bg-sky-600 border-sky-500 text-white'
-                          : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:border-sky-500'
-                      }`}
-                    >
-                      📍 Check-in no local
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        setJustificandoEventoId(
-                          justificandoEventoId === ev.id ? null : ev.id
-                        );
-                        setTextoJustificativa(minha?.justificativa || '');
-                      }}
-                      className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition ${
-                        minha?.status === 'justificado'
-                          ? 'bg-amber-600 border-amber-500 text-white'
-                          : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:border-amber-500'
-                      }`}
-                    >
-                      Justificar ausência
-                    </button>
-                  </div>
-
-                  {minha?.status === 'justificado' && minha.justificativa && (
-                    <p className="text-xs text-amber-300">
-                      Motivo registrado: {minha.justificativa}
-                    </p>
+                      <button
+                        onClick={() => {
+                          setJustificandoEventoId(
+                            justificandoEventoId === ev.id ? null : ev.id
+                          );
+                          setTextoJustificativa(minha?.justificativa || '');
+                        }}
+                        className={`text-xs font-medium px-3 py-2 rounded-lg border transition ${
+                          minha?.status === 'justificado'
+                            ? 'bg-amber-600 border-amber-500 text-white'
+                            : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:border-amber-500'
+                        }`}
+                      >
+                        Justificar ausência
+                      </button>
+                    </div>
                   )}
 
                   {justificandoEventoId === ev.id && (
@@ -421,16 +514,16 @@ export default function CalendarioPage() {
                         type="text"
                         value={textoJustificativa}
                         onChange={(e) => setTextoJustificativa(e.target.value)}
-                        placeholder="Ex: Trabalho, aula na faculdade, fisioterapia..."
+                        placeholder="Motivo (trabalho, aula, fisioterapia...)"
                         className="flex-1 rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-1.5 text-xs text-white"
                       />
                       <button
                         onClick={() =>
-                          registrarPresenca(ev.id, 'justificado', textoJustificativa)
+                          registrarCheckinAtleta(ev, 'justificado', textoJustificativa)
                         }
                         className="bg-amber-600 hover:bg-amber-500 text-xs font-semibold px-3 py-1.5 rounded-lg"
                       >
-                        Salvar
+                        Enviar
                       </button>
                     </div>
                   )}
