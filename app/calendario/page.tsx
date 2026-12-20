@@ -10,6 +10,7 @@ type Evento = {
   turma_id: string | null;
   titulo: string;
   tipo: 'treino_campo' | 'jogo' | 'reuniao';
+  modalidade_jogo?: 'XV' | 'Sevens' | null;
   competicao: string | null;
   local: string;
   data_hora: string;
@@ -28,6 +29,14 @@ type ChamadaAtleta = {
   justificativa: string | null;
 };
 
+type DisponibilidadeAtleta = {
+  id: string;
+  evento_id: string;
+  aluno_id: string;
+  status: 'disponivel' | 'duvida' | 'indisponivel';
+  observacao: string | null;
+};
+
 export default function CalendarioPage() {
   const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
@@ -36,7 +45,10 @@ export default function CalendarioPage() {
   const [role, setRole] = useState<string>('atleta');
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [minhasChamadas, setMinhasChamadas] = useState<Record<string, ChamadaAtleta>>({});
-  const [filtroTurma, setFiltroTurma] = useState<string>('todas');
+  const [minhasDisponibilidades, setMinhasDisponibilidades] = useState<
+    Record<string, DisponibilidadeAtleta>
+  >({});
+  const [filtroAba, setFiltroAba] = useState<'todos' | 'jogos' | 'minhas'>('todos');
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
@@ -44,14 +56,15 @@ export default function CalendarioPage() {
   // Campos do formulário para Comissão Técnica (Staff)
   const [mostrarFormStaff, setMostrarFormStaff] = useState(false);
   const [titulo, setTitulo] = useState('');
-  const [tipo, setTipo] = useState<'treino_campo' | 'jogo' | 'reuniao'>('treino_campo');
+  const [tipo, setTipo] = useState<'treino_campo' | 'jogo' | 'reuniao'>('jogo');
+  const [modalidadeJogo, setModalidadeJogo] = useState<'XV' | 'Sevens'>('XV');
   const [competicao, setCompeticao] = useState('');
   const [local, setLocal] = useState('Toca da Coruja');
   const [dataHora, setDataHora] = useState('');
   const [descricao, setDescricao] = useState('');
   const [salvandoEvento, setSalvandoEvento] = useState(false);
 
-  // Justificativa de ausência
+  // Justificativa / Observação
   const [justificandoEventoId, setJustificandoEventoId] = useState<string | null>(null);
   const [textoJustificativa, setTextoJustificativa] = useState('');
 
@@ -76,7 +89,6 @@ export default function CalendarioPage() {
         setRole(perfil.role);
       }
 
-      // Localiza ou vincula o atleta na tabela alunos_clube
       let idAlunoEncontrado: string | null = null;
       const { data: alunoPorProfile } = await supabase
         .from('alunos_clube')
@@ -114,19 +126,19 @@ export default function CalendarioPage() {
         }
       }
 
-      await carregarEventosEChamadas(idAlunoEncontrado);
+      await carregarEventosEDados(idAlunoEncontrado);
       setCarregando(false);
     }
     inicializar();
   }, [router]);
 
-  async function carregarEventosEChamadas(aid: string | null) {
+  async function carregarEventosEDados(aid: string | null) {
     setErro('');
     const { data: listaEventos, error: erroEventos } = await supabase
       .from('eventos')
       .select('*, turmas(nome)')
       .neq('status_treino', 'cancelado')
-      .order('data_hora', { ascending: false });
+      .order('data_hora', { ascending: true });
 
     if (erroEventos) {
       setErro('Erro ao carregar agenda: ' + erroEventos.message);
@@ -136,19 +148,63 @@ export default function CalendarioPage() {
     setEventos(listaEventos || []);
 
     if (aid) {
-      const { data: listaChamadas } = await supabase
-        .from('chamadas_treino')
-        .select('*')
-        .eq('aluno_id', aid);
+      const [resChamadas, resDisp] = await Promise.all([
+        supabase.from('chamadas_treino').select('*').eq('aluno_id', aid),
+        supabase.from('disponibilidade_jogos').select('*').eq('aluno_id', aid),
+      ]);
 
-      if (listaChamadas) {
-        const mapa: Record<string, ChamadaAtleta> = {};
-        listaChamadas.forEach((c: ChamadaAtleta) => {
-          mapa[c.evento_id] = c;
+      if (resChamadas.data) {
+        const mapaC: Record<string, ChamadaAtleta> = {};
+        resChamadas.data.forEach((c: ChamadaAtleta) => {
+          mapaC[c.evento_id] = c;
         });
-        setMinhasChamadas(mapa);
+        setMinhasChamadas(mapaC);
+      }
+
+      if (resDisp.data) {
+        const mapaD: Record<string, DisponibilidadeAtleta> = {};
+        resDisp.data.forEach((d: DisponibilidadeAtleta) => {
+          mapaD[d.evento_id] = d;
+        });
+        setMinhasDisponibilidades(mapaD);
       }
     }
+  }
+
+  async function salvarDisponibilidadeJogo(
+    eventoId: string,
+    status: 'disponivel' | 'duvida' | 'indisponivel',
+    obs: string | null = null
+  ) {
+    if (!alunoId) {
+      setErro(
+        'Seu perfil ainda não está vinculado à lista de atletas. Peça ao treinador para incluir seu nome em Turmas.'
+      );
+      return;
+    }
+
+    setErro('');
+    const { error } = await supabase.from('disponibilidade_jogos').upsert(
+      {
+        evento_id: eventoId,
+        aluno_id: alunoId,
+        status,
+        observacao: obs,
+        atualizado_em: new Date().toISOString(),
+      },
+      { onConflict: 'evento_id,aluno_id' }
+    );
+
+    if (error) {
+      setErro('Erro ao registrar disponibilidade: ' + error.message);
+      return;
+    }
+
+    setJustificandoEventoId(null);
+    setTextoJustificativa('');
+    setAviso('Disponibilidade para o jogo atualizada!');
+    setTimeout(() => setAviso(''), 3000);
+    await carregarEventosEDados(alunoId);
   }
 
   async function registrarCheckinAtleta(
@@ -158,7 +214,7 @@ export default function CalendarioPage() {
   ) {
     if (!alunoId) {
       setErro(
-        'Seu cadastro ainda não foi vinculado a uma turma pelo professor. Peça ao treinador para incluir seu nome em /turmas.'
+        'Seu cadastro ainda não foi vinculado a uma turma pelo professor. Peça ao treinador para incluir seu nome em Turmas.'
       );
       return;
     }
@@ -225,7 +281,7 @@ export default function CalendarioPage() {
     }
     setTimeout(() => setAviso(''), 4000);
 
-    await carregarEventosEChamadas(alunoId);
+    await carregarEventosEDados(alunoId);
   }
 
   async function criarEvento(e: React.FormEvent) {
@@ -237,6 +293,7 @@ export default function CalendarioPage() {
     const { error } = await supabase.from('eventos').insert({
       titulo,
       tipo,
+      modalidade_jogo: tipo === 'jogo' ? modalidadeJogo : null,
       competicao: tipo === 'jogo' && competicao ? competicao : null,
       local,
       data_hora: new Date(dataHora).toISOString(),
@@ -251,7 +308,7 @@ export default function CalendarioPage() {
       setCompeticao('');
       setDescricao('');
       setMostrarFormStaff(false);
-      await carregarEventosEChamadas(alunoId);
+      await carregarEventosEDados(alunoId);
     }
     setSalvandoEvento(false);
   }
@@ -261,49 +318,53 @@ export default function CalendarioPage() {
       weekday: 'short',
       day: '2-digit',
       month: '2-digit',
+      year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
     });
   }
 
   if (carregando) {
-    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando treinos...</div>;
+    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando calendário...</div>;
   }
 
-  // Ordena priorizando os treinos das turmas do próprio atleta
-  const eventosOrdenados = [...eventos]
-    .filter((ev) => {
-      if (filtroTurma === 'minhas') {
-        return ev.turma_id && minhasTurmasIds.includes(ev.turma_id);
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      const aMinha = a.turma_id && minhasTurmasIds.includes(a.turma_id) ? 1 : 0;
-      const bMinha = b.turma_id && minhasTurmasIds.includes(b.turma_id) ? 1 : 0;
-      if (aMinha !== bMinha) return bMinha - aMinha;
-      return new Date(b.data_hora).getTime() - new Date(a.data_hora).getTime();
-    });
+  const eventosFiltrados = eventos.filter((ev) => {
+    if (filtroAba === 'jogos') return ev.tipo === 'jogo';
+    if (filtroAba === 'minhas') return ev.turma_id && minhasTurmasIds.includes(ev.turma_id);
+    return true;
+  });
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
       <div className="max-w-2xl mx-auto space-y-6">
-        <header className="flex items-center justify-between border-b border-zinc-800 pb-4">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-4">
           <div>
-            <h1 className="text-xl font-bold text-emerald-400">Check-in & Agenda de Treinos</h1>
-            <p className="text-xs text-zinc-400">Joaca Rugby • Alto Rendimento PIE</p>
+            <h1 className="text-xl font-bold text-emerald-400">Calendário de Jogos & Check-in</h1>
+            <p className="text-xs text-zinc-400">
+              Marque sua disponibilidade para os jogos do ano e faça check-in nos treinos
+            </p>
           </div>
-          <Link
-            href="/"
-            className="text-sm bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-lg transition"
-          >
-            ← Início
-          </Link>
+          <div className="flex items-center gap-2">
+            {isStaff && (
+              <Link
+                href="/escalacao"
+                className="text-xs bg-amber-600 font-semibold px-3 py-1.5 rounded-lg transition"
+              >
+                🏉 Escalação & Jogos
+              </Link>
+            )}
+            <Link
+              href="/"
+              className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-lg transition"
+            >
+              ← Início
+            </Link>
+          </div>
         </header>
 
         {!alunoId && (
           <div className="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/50 rounded-xl p-3">
-            Seu perfil ainda não está vinculado à lista de atletas de uma turma. Caso não consiga fazer check-in, solicite ao professor seu cadastro em <strong>Turmas</strong> com o mesmo nome completo.
+            Seu perfil ainda não está vinculado à lista de atletas. Solicite ao treinador o seu cadastro em <strong>Turmas</strong> com o mesmo nome completo.
           </div>
         )}
 
@@ -318,22 +379,32 @@ export default function CalendarioPage() {
           </p>
         )}
 
-        {/* Filtro rápido */}
-        <div className="flex gap-2">
+        {/* Filtros */}
+        <div className="flex flex-wrap gap-2">
           <button
-            onClick={() => setFiltroTurma('todas')}
+            onClick={() => setFiltroAba('todos')}
             className={`text-xs px-3 py-1.5 rounded-lg border transition ${
-              filtroTurma === 'todas'
+              filtroAba === 'todos'
                 ? 'bg-emerald-600 border-emerald-500 text-white'
                 : 'bg-zinc-900 border-zinc-800 text-zinc-400'
             }`}
           >
-            Todos os Treinos
+            Todos
           </button>
           <button
-            onClick={() => setFiltroTurma('minhas')}
+            onClick={() => setFiltroAba('jogos')}
             className={`text-xs px-3 py-1.5 rounded-lg border transition ${
-              filtroTurma === 'minhas'
+              filtroAba === 'jogos'
+                ? 'bg-amber-600 border-amber-500 font-semibold'
+                : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+            }`}
+          >
+            🏉 Jogos do Ano
+          </button>
+          <button
+            onClick={() => setFiltroAba('minhas')}
+            className={`text-xs px-3 py-1.5 rounded-lg border transition ${
+              filtroAba === 'minhas'
                 ? 'bg-emerald-600 border-emerald-500 text-white'
                 : 'bg-zinc-900 border-zinc-800 text-zinc-400'
             }`}
@@ -342,32 +413,36 @@ export default function CalendarioPage() {
           </button>
         </div>
 
-        {/* Formulário exclusivo para Comissão Técnica (Eventos / Jogos avulsos) */}
+        {/* Formulário exclusivo para Comissão Técnica (Cadastrar Jogos do Ano) */}
         {isStaff && (
           <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-emerald-400">Agendar Jogo / Evento Geral</h2>
-                <p className="text-xs text-zinc-400">Para treinos regulares por turma, use a aba Turmas</p>
+                <h2 className="text-sm font-semibold text-emerald-400">
+                  Cadastrar Jogo / Evento no Calendário
+                </h2>
+                <p className="text-xs text-zinc-400">
+                  Jogos ficam disponíveis para os atletas informarem disponibilidade
+                </p>
               </div>
               <button
                 onClick={() => setMostrarFormStaff(!mostrarFormStaff)}
-                className="bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold px-3 py-2 rounded-lg transition"
+                className="bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold px-3 py-2 rounded-lg transition"
               >
-                {mostrarFormStaff ? 'Fechar' : '+ Novo Evento'}
+                {mostrarFormStaff ? 'Fechar' : '+ Novo Jogo / Evento'}
               </button>
             </div>
 
             {mostrarFormStaff && (
               <form onSubmit={criarEvento} className="mt-4 pt-4 border-t border-zinc-800 space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <input
                     type="text"
                     required
                     value={titulo}
                     onChange={(e) => setTitulo(e.target.value)}
-                    placeholder="Título (Ex: Etapa Catarinense Sevens)"
-                    className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                    placeholder="Ex: Joaca x Desterro"
+                    className="md:col-span-2 rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
                   />
                   <select
                     value={tipo}
@@ -380,13 +455,33 @@ export default function CalendarioPage() {
                   </select>
                 </div>
 
+                {tipo === 'jogo' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <select
+                      value={modalidadeJogo}
+                      onChange={(e) => setModalidadeJogo(e.target.value as any)}
+                      className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                    >
+                      <option value="XV">Rugby XV (23 atletas na súmula)</option>
+                      <option value="Sevens">Rugby Sevens (12 atletas na súmula)</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={competicao}
+                      onChange={(e) => setCompeticao(e.target.value)}
+                      placeholder="Competição (Ex: Catarinense XV, Super 12)"
+                      className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                    />
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <input
                     type="text"
                     required
                     value={local}
                     onChange={(e) => setLocal(e.target.value)}
-                    placeholder="Local"
+                    placeholder="Local / Cidade"
                     className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
                   />
                   <input
@@ -403,129 +498,219 @@ export default function CalendarioPage() {
                   disabled={salvandoEvento}
                   className="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2 rounded-lg text-xs"
                 >
-                  {salvandoEvento ? 'Publicando...' : 'Publicar Evento'}
+                  {salvandoEvento ? 'Publicando...' : 'Publicar no Calendário'}
                 </button>
               </form>
             )}
           </section>
         )}
 
-        {/* Lista de Treinos para Check-in */}
+        {/* Lista de Eventos */}
         <section className="space-y-4">
-          {eventosOrdenados.length === 0 ? (
+          {eventosFiltrados.length === 0 ? (
             <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
-              Nenhum treino disponível para check-in no momento.
+              Nenhum evento encontrado neste filtro.
             </div>
           ) : (
-            eventosOrdenados.map((ev) => {
-              const minha = minhasChamadas[ev.id];
+            eventosFiltrados.map((ev) => {
+              const isJogo = ev.tipo === 'jogo';
+              const disp = minhasDisponibilidades[ev.id];
+              const minhaChamada = minhasChamadas[ev.id];
               const jaComecou = new Date(ev.data_hora) <= new Date();
-              const isOutraTurma = ev.turma_id && !minhasTurmasIds.includes(ev.turma_id);
 
               return (
                 <div
                   key={ev.id}
                   className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                        {ev.turmas?.nome && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                            {ev.turmas.nome}
-                          </span>
-                        )}
-                        {isOutraTurma && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                            Outra turma
-                          </span>
-                        )}
-                        {ev.status_treino === 'confirmado' && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">
-                            Lista fechada
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="text-base font-semibold text-white">{ev.titulo}</h3>
-                      <p className="text-xs text-zinc-400 mt-0.5">
-                        📅 {formatarDataHora(ev.data_hora)} • 📍 {ev.local}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Status atual do check-in do atleta */}
-                  {minha && (
-                    <div
-                      className={`text-xs p-2.5 rounded-lg border ${
-                        minha.validado_professor
-                          ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-300'
-                          : 'bg-amber-950/40 border-amber-700/50 text-amber-200'
-                      }`}
-                    >
-                      {minha.validado_professor
-                        ? `✓ Presença confirmada pelo professor (${minha.status.toUpperCase()})`
-                        : minha.is_tardio
-                        ? '⏳ Check-in tardio — aguardando aprovação do professor'
-                        : '⏳ Presença registrada — aguardando confirmação do professor'}
-                    </div>
-                  )}
-
-                  {/* Botões de ação */}
-                  {!minha?.validado_professor && (
-                    <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center gap-2">
-                      {jaComecou ? (
-                        <button
-                          onClick={() => registrarCheckinAtleta(ev, 'presente')}
-                          className={`text-xs font-semibold px-4 py-2 rounded-lg border transition ${
-                            minha?.status === 'presente'
-                              ? 'bg-emerald-600 border-emerald-500 text-white'
-                              : 'bg-emerald-600/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-600 hover:text-white'
-                          }`}
-                        >
-                          ✓ Eu estive neste treino
-                        </button>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                      {isJogo ? (
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-600">
+                          🏉 JOGO • RUGBY {ev.modalidade_jogo || 'XV'} (
+                          {ev.modalidade_jogo === 'Sevens' ? '12' : '23'} atletas)
+                        </span>
                       ) : (
-                        <span className="text-xs text-zinc-500 italic">
-                          Check-in libera no horário do treino
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                          {ev.turmas?.nome || 'Treino'}
                         </span>
                       )}
-
-                      <button
-                        onClick={() => {
-                          setJustificandoEventoId(
-                            justificandoEventoId === ev.id ? null : ev.id
-                          );
-                          setTextoJustificativa(minha?.justificativa || '');
-                        }}
-                        className={`text-xs font-medium px-3 py-2 rounded-lg border transition ${
-                          minha?.status === 'justificado'
-                            ? 'bg-amber-600 border-amber-500 text-white'
-                            : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:border-amber-500'
-                        }`}
-                      >
-                        Justificar ausência
-                      </button>
+                      {ev.competicao && (
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
+                          {ev.competicao}
+                        </span>
+                      )}
                     </div>
-                  )}
+                    <h3 className="text-base font-semibold text-white">{ev.titulo}</h3>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      📅 {formatarDataHora(ev.data_hora)} • 📍 {ev.local}
+                    </p>
+                  </div>
 
-                  {justificandoEventoId === ev.id && (
-                    <div className="flex gap-2 pt-1">
-                      <input
-                        type="text"
-                        value={textoJustificativa}
-                        onChange={(e) => setTextoJustificativa(e.target.value)}
-                        placeholder="Motivo (trabalho, aula, fisioterapia...)"
-                        className="flex-1 rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-1.5 text-xs text-white"
-                      />
-                      <button
-                        onClick={() =>
-                          registrarCheckinAtleta(ev, 'justificado', textoJustificativa)
-                        }
-                        className="bg-amber-600 hover:bg-amber-500 text-xs font-semibold px-3 py-1.5 rounded-lg"
-                      >
-                        Enviar
-                      </button>
+                  {/* FLUXO 1: DISPONIBILIDADE PARA JOGOS DO ANO */}
+                  {isJogo ? (
+                    <div className="pt-2 border-t border-zinc-800/80 space-y-2.5">
+                      <p className="text-xs font-medium text-zinc-300">
+                        Sua disponibilidade para este jogo:
+                      </p>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => salvarDisponibilidadeJogo(ev.id, 'disponivel')}
+                          className={`text-xs font-semibold px-3.5 py-2 rounded-lg border transition ${
+                            disp?.status === 'disponivel'
+                              ? 'bg-emerald-600 border-emerald-500 text-white'
+                              : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:border-emerald-500'
+                          }`}
+                        >
+                          ✓ Disponível (Vou jogar)
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setJustificandoEventoId(
+                              justificandoEventoId === ev.id ? null : ev.id
+                            );
+                            setTextoJustificativa(disp?.observacao || '');
+                            salvarDisponibilidadeJogo(ev.id, 'duvida', disp?.observacao || null);
+                          }}
+                          className={`text-xs font-medium px-3 py-2 rounded-lg border transition ${
+                            disp?.status === 'duvida'
+                              ? 'bg-amber-600 border-amber-500 font-semibold'
+                              : 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                          }`}
+                        >
+                          ? Dúvida
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setJustificandoEventoId(
+                              justificandoEventoId === ev.id ? null : ev.id
+                            );
+                            setTextoJustificativa(disp?.observacao || '');
+                            salvarDisponibilidadeJogo(
+                              ev.id,
+                              'indisponivel',
+                              disp?.observacao || null
+                            );
+                          }}
+                          className={`text-xs font-medium px-3 py-2 rounded-lg border transition ${
+                            disp?.status === 'indisponivel'
+                              ? 'bg-red-600 border-red-500 text-white'
+                              : 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                          }`}
+                        >
+                          ✕ Indisponível
+                        </button>
+                      </div>
+
+                      {disp?.observacao && (
+                        <p className="text-xs text-zinc-400">
+                          Obs. enviada ao treinador: <em>{disp.observacao}</em>
+                        </p>
+                      )}
+
+                      {justificandoEventoId === ev.id && (
+                        <div className="flex gap-2 pt-1">
+                          <input
+                            type="text"
+                            value={textoJustificativa}
+                            onChange={(e) => setTextoJustificativa(e.target.value)}
+                            placeholder="Motivo / observação para o treinador (viagem, trabalho...)"
+                            className="flex-1 rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-1.5 text-xs text-white"
+                          />
+                          <button
+                            onClick={() =>
+                              salvarDisponibilidadeJogo(
+                                ev.id,
+                                disp?.status || 'duvida',
+                                textoJustificativa
+                              )
+                            }
+                            className="bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold px-3 py-1.5 rounded-lg"
+                          >
+                            Salvar Obs.
+                          </button>
+                        </div>
+                      )}
                     </div>
+                  ) : (
+                    /* FLUXO 2: CHECK-IN DE TREINO REGULAR */
+                    <>
+                      {minhaChamada && (
+                        <div
+                          className={`text-xs p-2.5 rounded-lg border ${
+                            minhaChamada.validado_professor
+                              ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-300'
+                              : 'bg-amber-950/40 border-amber-700/50 text-amber-200'
+                          }`}
+                        >
+                          {minhaChamada.validado_professor
+                            ? `✓ Presença confirmada pelo professor (${minhaChamada.status.toUpperCase()})`
+                            : minhaChamada.is_tardio
+                            ? '⏳ Check-in tardio — aguardando aprovação do professor'
+                            : '⏳ Presença registrada — aguardando confirmação do professor'}
+                        </div>
+                      )}
+
+                      {!minhaChamada?.validado_professor && (
+                        <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center gap-2">
+                          {jaComecou ? (
+                            <button
+                              onClick={() => registrarCheckinAtleta(ev, 'presente')}
+                              className={`text-xs font-semibold px-4 py-2 rounded-lg border transition ${
+                                minhaChamada?.status === 'presente'
+                                  ? 'bg-emerald-600 border-emerald-500 text-white'
+                                  : 'bg-emerald-600/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-600 hover:text-white'
+                              }`}
+                            >
+                              ✓ Eu estive neste treino
+                            </button>
+                          ) : (
+                            <span className="text-xs text-zinc-500 italic">
+                              Check-in libera no horário do treino
+                            </span>
+                          )}
+
+                          <button
+                            onClick={() => {
+                              setJustificandoEventoId(
+                                justificandoEventoId === ev.id ? null : ev.id
+                              );
+                              setTextoJustificativa(minhaChamada?.justificativa || '');
+                            }}
+                            className={`text-xs font-medium px-3 py-2 rounded-lg border transition ${
+                              minhaChamada?.status === 'justificado'
+                                ? 'bg-amber-600 border-amber-500 text-white'
+                                : 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                            }`}
+                          >
+                            Justificar ausência
+                          </button>
+                        </div>
+                      )}
+
+                      {justificandoEventoId === ev.id && (
+                        <div className="flex gap-2 pt-1">
+                          <input
+                            type="text"
+                            value={textoJustificativa}
+                            onChange={(e) => setTextoJustificativa(e.target.value)}
+                            placeholder="Motivo (trabalho, aula, fisioterapia...)"
+                            className="flex-1 rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-1.5 text-xs text-white"
+                          />
+                          <button
+                            onClick={() =>
+                              registrarCheckinAtleta(ev, 'justificado', textoJustificativa)
+                            }
+                            className="bg-amber-600 hover:bg-amber-500 text-xs font-semibold px-3 py-1.5 rounded-lg"
+                          >
+                            Enviar
+                          </button>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               );

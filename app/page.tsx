@@ -146,6 +146,12 @@ export default function HomePage() {
                 >
                   📊 Relatórios
                 </Link>
+                <Link
+                  href="/escalacao"
+                  className="text-xs sm:text-sm bg-amber-600 font-semibold px-3 py-1.5 rounded-lg transition"
+                >
+                  🏉 Escalação
+                </Link>
               </>
             )}
 
