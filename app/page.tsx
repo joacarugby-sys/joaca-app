@@ -127,12 +127,20 @@ export default function HomePage() {
             </Link>
 
             {isStaff && (
-              <Link
-                href="/painel"
-                className="text-xs sm:text-sm bg-sky-600/20 text-sky-300 border border-sky-500/40 hover:bg-sky-600/30 px-3 py-1.5 rounded-lg font-medium transition"
-              >
-                🩺 Painel Técnico
-              </Link>
+              <>
+                <Link
+                  href="/turmas"
+                  className="text-xs sm:text-sm bg-purple-600/20 text-purple-300 border border-purple-500/40 hover:bg-purple-600/30 px-3 py-1.5 rounded-lg font-medium transition"
+                >
+                  📋 Turmas
+                </Link>
+                <Link
+                  href="/painel"
+                  className="text-xs sm:text-sm bg-sky-600/20 text-sky-300 border border-sky-500/40 hover:bg-sky-600/30 px-3 py-1.5 rounded-lg font-medium transition"
+                >
+                  🩺 Painel Técnico
+                </Link>
+              </>
             )}
 
             <button
