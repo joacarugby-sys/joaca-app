@@ -241,7 +241,24 @@ export default function HomePage() {
     }
     setSalvando(false);
   }
+async function excluirTreinoExtra(treinoId: string) {
+    if (!userId || !confirm('Deseja apagar este treino do mural?')) return;
+    const { error } = await supabase
+      .from('treinos_extras')
+      .delete()
+      .eq('id', treinoId);
 
+    if (error) {
+      setErro('Erro ao excluir treino: ' + error.message);
+    } else {
+      setAviso('Treino removido do mural.');
+      setTimeout(() => setAviso(''), 3000);
+      await Promise.all([
+        carregarFeedEReacoes(),
+        carregarProgressoERanking(userId),
+      ]);
+    }
+  }
   async function sair() {
     await supabase.auth.signOut();
     router.push('/login');
@@ -588,11 +605,23 @@ export default function HomePage() {
                         )}
                       </div>
 
-                      <div className="text-right shrink-0">
-                        <p className="text-sm font-bold text-white">{t.duracao_minutos} min</p>
-                        <p className="text-[11px] text-zinc-400">
-                          PSE {t.pse} • {t.carga_interna ?? t.duracao_minutos * t.pse} UA
-                        </p>
+                      <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                        <div>
+                          <p className="text-sm font-bold text-white">{t.duracao_minutos} min</p>
+                          <p className="text-[11px] text-zinc-400">
+                            PSE {t.pse} • {t.carga_interna ?? t.duracao_minutos * t.pse} UA
+                          </p>
+                        </div>
+                        {(isMeu || isStaff) && (
+                          <button
+                            type="button"
+                            onClick={() => excluirTreinoExtra(t.id)}
+                            title="Apagar treino"
+                            className="text-[11px] text-zinc-500 hover:text-red-400 transition"
+                          >
+                            ✕ Apagar
+                          </button>
+                        )}
                       </div>
                     </div>
 
