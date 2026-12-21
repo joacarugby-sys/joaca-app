@@ -7,12 +7,27 @@ import Link from 'next/link';
 
 type TreinoExtra = {
   id: string;
+  atleta_id: string;
   data_treino: string;
   modalidade: string;
   duracao_minutos: number;
   pse: number;
   carga_interna: number | null;
   observacoes: string | null;
+  criado_em?: string;
+};
+
+type ReacaoTreino = {
+  id: string;
+  treino_id: string;
+  usuario_id: string;
+  tipo_reacao: string;
+};
+
+type PerfilResumo = {
+  id: string;
+  nome_completo: string;
+  posicao: string | null;
 };
 
 type ProgressoAtleta = {
@@ -23,6 +38,12 @@ type ProgressoAtleta = {
   total_atividades: number;
   pontuacao: number;
 };
+
+const REACOES_OPCOES = [
+  { tipo: 'rugby', icone: '🏉', label: 'Boa!' },
+  { tipo: 'fogo', icone: '🔥', label: 'Brabo' },
+  { tipo: 'forca', icone: '💪', label: 'Monstro' },
+];
 
 export default function HomePage() {
   const router = useRouter();
@@ -51,10 +72,14 @@ export default function HomePage() {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
-  const [ultimosTreinos, setUltimosTreinos] = useState<TreinoExtra[]>([]);
+
+  // Feed Social do Elenco
+  const [feedTreinos, setFeedTreinos] = useState<TreinoExtra[]>([]);
+  const [perfisMap, setPerfisMap] = useState<Record<string, PerfilResumo>>({});
+  const [reacoes, setReacoes] = useState<ReacaoTreino[]>([]);
 
   const isStaff = ['treinador', 'fisioterapeuta', 'admin'].includes(role);
-  const metaMensal = 16; // Meta sugerida: ~4 atividades por semana no mês
+  const metaMensal = 16;
 
   useEffect(() => {
     async function carregar() {
@@ -75,7 +100,8 @@ export default function HomePage() {
       if (perfil?.role) setRole(perfil.role);
 
       await Promise.all([
-        carregarTreinosExtras(user.id),
+        carregarPerfis(),
+        carregarFeedEReacoes(),
         carregarProgressoERanking(user.id),
       ]);
 
@@ -84,15 +110,43 @@ export default function HomePage() {
     carregar();
   }, [router]);
 
-  async function carregarTreinosExtras(uid: string) {
+  async function carregarPerfis() {
     const { data } = await supabase
+      .from('profiles')
+      .select('id, nome_completo, posicao');
+
+    if (data) {
+      const mapa: Record<string, PerfilResumo> = {};
+      (data as PerfilResumo[]).forEach((p) => {
+        mapa[p.id] = p;
+      });
+      setPerfisMap(mapa);
+    }
+  }
+
+  async function carregarFeedEReacoes() {
+    const { data: treinosData } = await supabase
       .from('treinos_extras')
       .select('*')
-      .eq('atleta_id', uid)
       .order('data_treino', { ascending: false })
-      .limit(5);
+      .order('criado_em', { ascending: false })
+      .limit(15);
 
-    setUltimosTreinos((data as TreinoExtra[]) || []);
+    const lista = (treinosData as TreinoExtra[]) || [];
+    setFeedTreinos(lista);
+
+    if (lista.length > 0) {
+      const { data: reacoesData } = await supabase
+        .from('treinos_reacoes')
+        .select('id, treino_id, usuario_id, tipo_reacao')
+        .in(
+          'treino_id',
+          lista.map((t) => t.id)
+        );
+      setReacoes((reacoesData as ReacaoTreino[]) || []);
+    } else {
+      setReacoes([]);
+    }
   }
 
   async function carregarProgressoERanking(uid: string) {
@@ -120,6 +174,41 @@ export default function HomePage() {
     }
   }
 
+  async function alternarReacao(treinoId: string, tipo: string) {
+    if (!userId) return;
+
+    const existente = reacoes.find(
+      (r) => r.treino_id === treinoId && r.usuario_id === userId
+    );
+
+    if (existente && existente.tipo_reacao === tipo) {
+      // Remove a reação se clicar na mesma
+      setReacoes((prev) => prev.filter((r) => r.id !== existente.id));
+      await supabase.from('treinos_reacoes').delete().eq('id', existente.id);
+    } else {
+      // Insere ou atualiza a reação
+      const { data } = await supabase
+        .from('treinos_reacoes')
+        .upsert(
+          {
+            treino_id: treinoId,
+            usuario_id: userId,
+            tipo_reacao: tipo,
+          },
+          { onConflict: 'treino_id,usuario_id' }
+        )
+        .select('id, treino_id, usuario_id, tipo_reacao')
+        .single();
+
+      if (data) {
+        setReacoes((prev) => [
+          ...prev.filter((r) => !(r.treino_id === treinoId && r.usuario_id === userId)),
+          data as ReacaoTreino,
+        ]);
+      }
+    }
+  }
+
   async function salvarTreinoExtra(e: React.FormEvent) {
     e.preventDefault();
     if (!userId) return;
@@ -143,10 +232,10 @@ export default function HomePage() {
       setErro('Erro ao registrar treino: ' + error.message);
     } else {
       setObservacoes('');
-      setAviso('Treino registrado! Seu progresso e posição no ranking foram atualizados.');
+      setAviso('Treino publicado no mural do elenco! Seu ranking foi atualizado.');
       setTimeout(() => setAviso(''), 4000);
       await Promise.all([
-        carregarTreinosExtras(userId),
+        carregarFeedEReacoes(),
         carregarProgressoERanking(userId),
       ]);
     }
@@ -167,7 +256,6 @@ export default function HomePage() {
     Math.round((progresso.total_atividades / metaMensal) * 100)
   );
 
-  // Conquistas desbloqueadas no mês
   const conquistas = [
     {
       icone: '🏉',
@@ -294,7 +382,6 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* 4 Cards de Números */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-zinc-800/60 border border-zinc-700/60 rounded-xl p-3 text-center">
               <p className="text-[11px] text-zinc-400 uppercase font-semibold">🏉 Treinos Rugby</p>
@@ -325,7 +412,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Barra de Meta Mensal */}
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs">
               <span className="text-zinc-300 font-medium">
@@ -341,7 +427,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Conquistas / Medalhas */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
             {conquistas.map((c) => (
               <div
@@ -428,43 +513,116 @@ export default function HomePage() {
               disabled={salvando}
               className="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2.5 rounded-lg text-sm transition"
             >
-              {salvando ? 'Salvando...' : 'Salvar Treino'}
+              {salvando ? 'Salvando...' : 'Publicar Treino no Mural'}
             </button>
           </form>
         </section>
 
-        {/* Últimos treinos registrados */}
-        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3">
-          <h2 className="text-base font-bold">Meus Últimos Treinos Extras</h2>
+        {/* FEED SOCIAL DO ELENCO & HIGH-FIVES (ESTILO GYMRATS) */}
+        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-white">
+                🔥 Mural do Elenco & High-Fives
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Acompanhe os treinos extras do time e mande incentivo aos companheiros
+              </p>
+            </div>
+            <Link
+              href="/ranking"
+              className="text-xs text-amber-400 hover:underline font-semibold"
+            >
+              Ver Ranking →
+            </Link>
+          </div>
 
-          {ultimosTreinos.length === 0 ? (
-            <p className="text-xs text-zinc-400">Nenhum treino extra registrado ainda.</p>
+          {feedTreinos.length === 0 ? (
+            <p className="text-xs text-zinc-400">
+              Nenhum treino publicado no mural ainda. Seja o primeiro a registrar!
+            </p>
           ) : (
-            <div className="space-y-2">
-              {ultimosTreinos.map((t) => (
-                <div
-                  key={t.id}
-                  className="flex items-center justify-between bg-zinc-800/50 border border-zinc-700/60 rounded-xl p-3"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-emerald-400">
-                      {t.modalidade}{' '}
-                      <span className="text-xs font-normal text-zinc-400">
-                        ({t.data_treino})
-                      </span>
-                    </p>
-                    {t.observacoes && (
-                      <p className="text-xs text-zinc-400 mt-0.5">{t.observacoes}</p>
-                    )}
+            <div className="space-y-3">
+              {feedTreinos.map((t) => {
+                const autor = perfisMap[t.atleta_id];
+                const isMeu = t.atleta_id === userId;
+                const reacoesDoTreino = reacoes.filter((r) => r.treino_id === t.id);
+                const minhaReacao = reacoesDoTreino.find((r) => r.usuario_id === userId);
+                const dataFormatada = new Date(
+                  t.data_treino + 'T12:00:00'
+                ).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
+                return (
+                  <div
+                    key={t.id}
+                    className={`rounded-xl p-4 border space-y-2.5 ${
+                      isMeu
+                        ? 'bg-emerald-950/20 border-emerald-500/30'
+                        : 'bg-zinc-800/40 border-zinc-700/60'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-sm font-bold text-white">
+                            {autor?.nome_completo || 'Atleta Joaca'}
+                          </span>
+                          {autor?.posicao && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
+                              {autor.posicao}
+                            </span>
+                          )}
+                          <span className="text-[11px] text-zinc-400">• {dataFormatada}</span>
+                        </div>
+                        <p className="text-xs font-semibold text-emerald-400 mt-1">
+                          {t.modalidade}
+                        </p>
+                        {t.observacoes && (
+                          <p className="text-xs text-zinc-300 mt-1">"{t.observacoes}"</p>
+                        )}
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <p className="text-sm font-bold text-white">{t.duracao_minutos} min</p>
+                        <p className="text-[11px] text-zinc-400">
+                          PSE {t.pse} • {t.carga_interna ?? t.duracao_minutos * t.pse} UA
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Barra de High-Fives / Reações */}
+                    <div className="pt-2 border-t border-zinc-700/50 flex flex-wrap items-center gap-2">
+                      {REACOES_OPCOES.map((op) => {
+                        const qtd = reacoesDoTreino.filter(
+                          (r) => r.tipo_reacao === op.tipo
+                        ).length;
+                        const ativo = minhaReacao?.tipo_reacao === op.tipo;
+
+                        return (
+                          <button
+                            key={op.tipo}
+                            type="button"
+                            onClick={() => alternarReacao(t.id, op.tipo)}
+                            className={`text-xs px-2.5 py-1 rounded-full border flex items-center gap-1 transition ${
+                              ativo
+                                ? 'bg-amber-600 border-amber-500 font-bold text-white'
+                                : 'bg-zinc-900/70 border-zinc-700 text-zinc-300 hover:border-amber-500/60'
+                            }`}
+                          >
+                            <span>{op.icone}</span>
+                            <span>{op.label}</span>
+                            {qtd > 0 && (
+                              <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-black/30 text-[10px]">
+                                {qtd}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold text-white">{t.duracao_minutos} min</p>
-                    <p className="text-[11px] text-zinc-400">
-                      PSE {t.pse} • Carga {t.carga_interna ?? t.duracao_minutos * t.pse}
-                    </p>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
