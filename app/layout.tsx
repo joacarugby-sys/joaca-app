@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Antonio, Montserrat } from 'next/font/google';
 import './globals.css';
 import { EscudoJoaca } from '../components/EscudoJoaca';
@@ -16,9 +16,25 @@ const montserrat = Montserrat({
   variable: '--font-montserrat',
 });
 
+export const viewport: Viewport = {
+  themeColor: '#011c2e',
+  width: 'device-width',
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
-  title: 'Joaca Rugby Clube • Gestão de Treinos & Frequência',
-  description: 'Portal oficial de acompanhamento de atletas, treinos e frequência do Joaca Rugby Clube — Florianópolis/SC',
+  title: 'Joaca Rugby Clube - App do Jogador',
+  description:
+    'App oficial de acompanhamento de atletas, treinos, performance e saúde do Joaca Rugby Clube — Florianópolis/SC',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Joaca Rugby',
+  },
+  icons: {
+    icon: '/icon.png',
+    apple: '/icon.png',
+  },
 };
 
 export default function RootLayout({
@@ -45,7 +61,7 @@ export default function RootLayout({
             </Link>
 
             <span className="hidden sm:inline-block text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#0B5A86]/40 text-[#93CEEB] border border-[#93CEEB]/30 font-semibold">
-              Portal do Atleta & Comissão
+              App do Jogador & Comissão
             </span>
           </div>
         </div>
