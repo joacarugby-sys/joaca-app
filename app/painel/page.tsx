@@ -90,7 +90,7 @@ export default function PainelStaffPage() {
   const [salvandoPsico, setSalvandoPsico] = useState(false);
 
   // Dossiê Mensal & Fotos PIE
-  const [mesRef, setMesRef] = useState(() => new Date().toISOString().slice(0, 7));
+  const [mesRef, setMesRef] = useState('');
   const [fotosPie, setFotosPie] = useState<FotoPIE[]>([]);
   const [fotoTitulo, setFotoTitulo] = useState('');
   const [fotoUrl, setFotoUrl] = useState('');
@@ -104,6 +104,9 @@ export default function PainelStaffPage() {
   });
 
   useEffect(() => {
+    const mesAtual = new Date().toISOString().slice(0, 7);
+    setMesRef(mesAtual);
+
     async function verificarEInicializar() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
@@ -126,7 +129,7 @@ export default function PainelStaffPage() {
       }
 
       setAutorizado(true);
-      await Promise.all([carregarTudo(), carregarPsicologia(), carregarDossiePIE(mesRef)]);
+      await Promise.all([carregarTudo(), carregarPsicologia(), carregarDossiePIE(mesAtual)]);
       setCarregando(false);
     }
     verificarEInicializar();
