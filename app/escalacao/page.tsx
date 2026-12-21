@@ -20,6 +20,7 @@ type Aluno = {
   posicao: string | null;
   sexo: string | null;
   profile_id: string | null;
+  data_nascimento?: string | null;
   cpf?: string | null;
   rg?: string | null;
   telefone_emergencia?: string | null;
@@ -124,7 +125,9 @@ export default function EscalacaoPage() {
             .order('data_hora', { ascending: true }),
           supabase
             .from('alunos_clube')
-            .select('id, nome_completo, posicao, sexo, profile_id, cpf, rg, telefone_emergencia')
+            .select(
+              'id, nome_completo, posicao, sexo, profile_id, data_nascimento, cpf, rg, telefone_emergencia'
+            )
             .eq('ativo', true)
             .order('nome_completo', { ascending: true }),
           supabase
@@ -312,16 +315,24 @@ export default function EscalacaoPage() {
 
   async function atualizarDocumentoAtleta(
     alunoId: string,
-    campo: 'cpf' | 'rg' | 'telefone_emergencia',
+    campo: 'data_nascimento' | 'cpf' | 'rg' | 'telefone_emergencia',
     valor: string
   ) {
+    const limpo = valor.trim() || null;
     setAlunos((prev) =>
-      prev.map((a) => (a.id === alunoId ? { ...a, [campo]: valor } : a))
+      prev.map((a) => (a.id === alunoId ? { ...a, [campo]: limpo } : a))
     );
     await supabase
       .from('alunos_clube')
-      .update({ [campo]: valor.trim() || null })
+      .update({ [campo]: limpo })
       .eq('id', alunoId);
+  }
+
+  function formatarDataBR(isoDate?: string | null) {
+    if (!isoDate) return '';
+    const partes = isoDate.slice(0, 10).split('-');
+    if (partes.length !== 3) return isoDate;
+    return `${partes[2]}/${partes[1]}/${partes[0]}`;
   }
 
   function exportarListaPassageirosCSV() {
@@ -333,6 +344,7 @@ export default function EscalacaoPage() {
         return [
           s.numero,
           at?.nome_completo || '',
+          formatarDataBR(at?.data_nascimento),
           at?.cpf || '',
           at?.rg || '',
           at?.telefone_emergencia || '',
@@ -340,7 +352,7 @@ export default function EscalacaoPage() {
       });
 
     const csv = [
-      'Camisa;Nome Completo;CPF;RG;Telefone Emergencia',
+      'Camisa;Nome Completo;Data de Nascimento;CPF;RG;Telefone Emergencia',
       ...convocados,
     ].join('\n');
 
@@ -661,6 +673,7 @@ export default function EscalacaoPage() {
                           <tr className="border-b border-zinc-700 print:border-zinc-400 text-zinc-300 print:text-black">
                             <th className="py-2 px-2">#</th>
                             <th className="py-2 px-2">Nome Completo</th>
+                            <th className="py-2 px-2">Data Nasc.</th>
                             <th className="py-2 px-2">CPF</th>
                             <th className="py-2 px-2">RG</th>
                             <th className="py-2 px-2">Tel. Emergência</th>
@@ -676,6 +689,23 @@ export default function EscalacaoPage() {
                                 <tr key={s.numero}>
                                   <td className="py-2 px-2 font-bold">{s.numero}</td>
                                   <td className="py-2 px-2 font-medium">{at.nome_completo}</td>
+                                  <td className="py-2 px-2">
+                                    <input
+                                      type="date"
+                                      defaultValue={at.data_nascimento ? at.data_nascimento.slice(0, 10) : ''}
+                                      onBlur={(e) =>
+                                        atualizarDocumentoAtleta(
+                                          at.id,
+                                          'data_nascimento',
+                                          e.target.value
+                                        )
+                                      }
+                                      className="bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-xs w-32 print:hidden"
+                                    />
+                                    <span className="hidden print:inline">
+                                      {formatarDataBR(at.data_nascimento) || '—'}
+                                    </span>
+                                  </td>
                                   <td className="py-2 px-2">
                                     <input
                                       type="text"
