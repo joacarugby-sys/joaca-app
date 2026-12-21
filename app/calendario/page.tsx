@@ -72,7 +72,7 @@ export default function CalendarioPage() {
 
   // Formulário Gerador em Lote (Treinos do Mês)
   const [loteTurmaId, setLoteTurmaId] = useState('');
-  const [loteMes, setLoteMes] = useState(() => new Date().toISOString().slice(0, 7));
+  const [loteMes, setLoteMes] = useState('');
   const [loteLocal, setLoteLocal] = useState('Toca da Coruja');
   const [usarTerca, setUsarTerca] = useState(true);
   const [horaTerca, setHoraTerca] = useState('20:20');
@@ -93,6 +93,7 @@ export default function CalendarioPage() {
   const isStaff = ['treinador', 'fisioterapeuta', 'admin'].includes(role);
 
   useEffect(() => {
+   setLoteMes(new Date().toISOString().slice(0, 7)); 
     async function inicializar() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
