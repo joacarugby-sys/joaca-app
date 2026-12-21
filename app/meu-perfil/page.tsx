@@ -31,12 +31,21 @@ const EXERCICIOS_PADRAO = [
 export default function MeuPerfilPRsPage() {
   const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
-  const [nome, setNome] = useState('Atleta');
-  const [posicao, setPosicao] = useState('');
+  const [alunoId, setAlunoId] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [salvandoDados, setSalvandoDados] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
+
+  // Dados Pessoais & Viagem (Autoatendimento)
+  const [nome, setNome] = useState('');
+  const [posicao, setPosicao] = useState('');
+  const [dataNascimento, setDataNascimento] = useState('');
+  const [cpf, setCpf] = useState('');
+  const [rg, setRg] = useState('');
+  const [telefoneEmergencia, setTelefoneEmergencia] = useState('');
+  const [pesoKg, setPesoKg] = useState('');
 
   const [registros, setRegistros] = useState<RegistroPR[]>([]);
 
@@ -60,14 +69,37 @@ export default function MeuPerfilPRsPage() {
       }
       setUserId(user.id);
 
-      const { data: perfil } = await supabase
-        .from('profiles')
-        .select('nome_completo, posicao')
-        .eq('id', user.id)
-        .maybeSingle();
+      const [resPerfil, resAluno] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('nome_completo, posicao')
+          .eq('id', user.id)
+          .maybeSingle(),
+        supabase
+          .from('alunos_clube')
+          .select(
+            'id, nome_completo, posicao, data_nascimento, cpf, rg, telefone_emergencia, peso_kg'
+          )
+          .eq('profile_id', user.id)
+          .maybeSingle(),
+      ]);
 
-      if (perfil?.nome_completo) setNome(perfil.nome_completo);
-      if (perfil?.posicao) setPosicao(perfil.posicao);
+      const p = resPerfil.data;
+      const a = resAluno.data;
+
+      if (a) {
+        setAlunoId(a.id);
+        setNome(a.nome_completo || p?.nome_completo || '');
+        setPosicao(a.posicao || p?.posicao || '');
+        setDataNascimento(a.data_nascimento ? a.data_nascimento.slice(0, 10) : '');
+        setCpf(a.cpf || '');
+        setRg(a.rg || '');
+        setTelefoneEmergencia(a.telefone_emergencia || '');
+        setPesoKg(a.peso_kg ? String(a.peso_kg) : '');
+      } else if (p) {
+        setNome(p.nome_completo || '');
+        setPosicao(p.posicao || '');
+      }
 
       await carregarPRs(user.id);
       setCarregando(false);
@@ -88,6 +120,68 @@ export default function MeuPerfilPRsPage() {
     } else {
       setRegistros((data as RegistroPR[]) || []);
     }
+  }
+
+  async function salvarDadosPessoais(e: React.FormEvent) {
+    e.preventDefault();
+    if (!userId) return;
+
+    setSalvandoDados(true);
+    setErro('');
+
+    // Atualiza tabela profiles
+    await supabase
+      .from('profiles')
+      .update({
+        nome_completo: nome.trim(),
+        posicao: posicao.trim() || null,
+      })
+      .eq('id', userId);
+
+    // Atualiza (ou cria vínculo) em alunos_clube para aparecer na Lista de Passageiros
+    const payloadAluno = {
+      nome_completo: nome.trim(),
+      posicao: posicao.trim() || null,
+      data_nascimento: dataNascimento || null,
+      cpf: cpf.trim() || null,
+      rg: rg.trim() || null,
+      telefone_emergencia: telefoneEmergencia.trim() || null,
+      peso_kg: pesoKg ? Number(pesoKg.replace(',', '.')) : null,
+    };
+
+    if (alunoId) {
+      const { error } = await supabase
+        .from('alunos_clube')
+        .update(payloadAluno)
+        .eq('id', alunoId);
+
+      if (error) {
+        setErro('Erro ao salvar dados cadastrais: ' + error.message);
+        setSalvandoDados(false);
+        return;
+      }
+    } else {
+      const { data: novoAluno, error } = await supabase
+        .from('alunos_clube')
+        .insert({
+          ...payloadAluno,
+          profile_id: userId,
+          ativo: true,
+        })
+        .select('id')
+        .single();
+
+      if (error) {
+        setErro('Erro ao vincular ficha cadastral: ' + error.message);
+        setSalvandoDados(false);
+        return;
+      }
+      if (novoAluno) setAlunoId(novoAluno.id);
+    }
+
+    setSalvandoDados(false);
+    setAviso('Seus dados pessoais e documentos para viagem foram atualizados!');
+    setTimeout(() => setAviso(''), 4000);
   }
 
   function aoMudarExercicio(novoNome: string) {
@@ -146,10 +240,9 @@ export default function MeuPerfilPRsPage() {
   }
 
   if (carregando) {
-    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando seus PRs...</div>;
+    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando seu perfil...</div>;
   }
 
-  // Agrupa os melhores recordes atuais por exercício
   const melhoresPorExercicio: Record<string, { atual: RegistroPR; anterior?: RegistroPR }> = {};
 
   registros.forEach((reg) => {
@@ -170,6 +263,7 @@ export default function MeuPerfilPRsPage() {
   });
 
   const listaMelhores = Object.values(melhoresPorExercicio);
+  const cadastroCompleto = Boolean(dataNascimento && cpf && rg && telefoneEmergencia);
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
@@ -177,10 +271,10 @@ export default function MeuPerfilPRsPage() {
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
           <div>
             <h1 className="text-xl font-bold text-emerald-400">
-              🏋️ Meus Recordes Pessoais (PRs) & Testes Físicos
+              🪪 Meu Perfil, Documentos & Recordes (PRs)
             </h1>
             <p className="text-xs text-zinc-400">
-              {nome} {posicao ? `• ${posicao}` : ''} • Evolução de Força e Condicionamento
+              {nome} {posicao ? `• ${posicao}` : ''} • Ficha Cadastral e Evolução Física
             </p>
           </div>
           <Link
@@ -202,10 +296,124 @@ export default function MeuPerfilPRsPage() {
           </p>
         )}
 
+        {/* SEÇÃO 1: AUTOATENDIMENTO DE DADOS PESSOAIS & VIAGEM (ANTT / EMERGÊNCIA) */}
+        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-white">
+                📋 Meus Dados Pessoais & Lista de Viagem (ANTT)
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Mantenha seus documentos atualizados para embarque nos jogos fora e contato de emergência
+              </p>
+            </div>
+            <span
+              className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${
+                cadastroCompleto
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+              }`}
+            >
+              {cadastroCompleto ? '✓ Ficha Completa' : '⚠ Faltam documentos'}
+            </span>
+          </div>
+
+          <form onSubmit={salvarDadosPessoais} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="md:col-span-2">
+                <label className="block text-xs text-zinc-400 mb-1">
+                  Nome Completo (igual ao documento)
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={nome}
+                  onChange={(e) => setNome(e.target.value)}
+                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Data de Nascimento</label>
+                <input
+                  type="date"
+                  value={dataNascimento}
+                  onChange={(e) => setDataNascimento(e.target.value)}
+                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">CPF</label>
+                <input
+                  type="text"
+                  value={cpf}
+                  onChange={(e) => setCpf(e.target.value)}
+                  placeholder="000.000.000-00"
+                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">RG</label>
+                <input
+                  type="text"
+                  value={rg}
+                  onChange={(e) => setRg(e.target.value)}
+                  placeholder="Número do RG"
+                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Telefone Emergência</label>
+                <input
+                  type="text"
+                  value={telefoneEmergencia}
+                  onChange={(e) => setTelefoneEmergencia(e.target.value)}
+                  placeholder="(48) 99999-9999"
+                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-zinc-400 mb-1">Posição / Peso (kg)</label>
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={posicao}
+                    onChange={(e) => setPosicao(e.target.value)}
+                    placeholder="Ex: Asa"
+                    className="w-2/3 rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  />
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={pesoKg}
+                    onChange={(e) => setPesoKg(e.target.value)}
+                    placeholder="kg"
+                    className="w-1/3 rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={salvandoDados}
+              className="bg-emerald-600 hover:bg-emerald-500 font-semibold px-4 py-2.5 rounded-lg text-xs transition"
+            >
+              {salvandoDados ? 'Salvando dados...' : '✓ Salvar Meus Dados Pessoais'}
+            </button>
+          </form>
+        </section>
+
         {/* QUADRO DE RECORDES PESSOAIS (MELHORES MARCAS ATUAIS) */}
         <section className="space-y-3">
           <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-300">
-            🏆 Minhas Melhores Marcas Atuais
+            🏆 Minhas Melhores Marcas Atuais (PRs)
           </h2>
 
           {listaMelhores.length === 0 ? (
