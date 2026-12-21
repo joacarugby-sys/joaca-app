@@ -240,7 +240,7 @@ export default function HomePage() {
                   🏉 Escalação
                 </Link>
                 <Link
-                  href="/painel-tecnico"
+                  href="/painel"
                   className="text-xs sm:text-sm bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-1.5 rounded-lg transition"
                 >
                   🩺 Painel Técnico

@@ -5,6 +5,11 @@ import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
+type Turma = {
+  id: string;
+  nome: string;
+};
+
 type Evento = {
   id: string;
   turma_id: string | null;
@@ -42,6 +47,7 @@ export default function CalendarioPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [alunoId, setAlunoId] = useState<string | null>(null);
   const [minhasTurmasIds, setMinhasTurmasIds] = useState<string[]>([]);
+  const [turmas, setTurmas] = useState<Turma[]>([]);
   const [role, setRole] = useState<string>('atleta');
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [minhasChamadas, setMinhasChamadas] = useState<Record<string, ChamadaAtleta>>({});
@@ -53,16 +59,32 @@ export default function CalendarioPage() {
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
 
-  // Campos do formulário para Comissão Técnica (Staff)
-  const [mostrarFormStaff, setMostrarFormStaff] = useState(false);
+  // Formulário Individual (Jogo / Evento)
+  const [abaStaff, setAbaStaff] = useState<'nenhuma' | 'individual' | 'lote'>('nenhuma');
   const [titulo, setTitulo] = useState('');
   const [tipo, setTipo] = useState<'treino_campo' | 'jogo' | 'reuniao'>('jogo');
+  const [turmaEventoId, setTurmaEventoId] = useState('');
   const [modalidadeJogo, setModalidadeJogo] = useState<'XV' | 'Sevens'>('XV');
   const [competicao, setCompeticao] = useState('');
   const [local, setLocal] = useState('Toca da Coruja');
   const [dataHora, setDataHora] = useState('');
-  const [descricao, setDescricao] = useState('');
   const [salvandoEvento, setSalvandoEvento] = useState(false);
+
+  // Formulário Gerador em Lote (Treinos do Mês)
+  const [loteTurmaId, setLoteTurmaId] = useState('');
+  const [loteMes, setLoteMes] = useState(() => new Date().toISOString().slice(0, 7));
+  const [loteLocal, setLoteLocal] = useState('Toca da Coruja');
+  const [usarTerca, setUsarTerca] = useState(true);
+  const [horaTerca, setHoraTerca] = useState('20:20');
+  const [usarQuinta, setUsarQuinta] = useState(true);
+  const [horaQuinta, setHoraQuinta] = useState('20:20');
+  const [usarSabado, setUsarSabado] = useState(true);
+  const [horaSabado, setHoraSabado] = useState('15:00');
+  const [gerandoLote, setGerandoLote] = useState(false);
+
+  // Reagendamento inline
+  const [reagendandoId, setReagendandoId] = useState<string | null>(null);
+  const [novaDataHora, setNovaDataHora] = useState('');
 
   // Justificativa / Observação
   const [justificandoEventoId, setJustificandoEventoId] = useState<string | null>(null);
@@ -85,8 +107,17 @@ export default function CalendarioPage() {
         .eq('id', user.id)
         .maybeSingle();
 
-      if (perfil?.role) {
-        setRole(perfil.role);
+      if (perfil?.role) setRole(perfil.role);
+
+      const { data: listaTurmas } = await supabase
+        .from('turmas')
+        .select('id, nome')
+        .order('nome', { ascending: true });
+
+      if (listaTurmas && listaTurmas.length > 0) {
+        setTurmas(listaTurmas);
+        setTurmaEventoId(listaTurmas[0].id);
+        setLoteTurmaId(listaTurmas[0].id);
       }
 
       let idAlunoEncontrado: string | null = null;
@@ -168,6 +199,100 @@ export default function CalendarioPage() {
         });
         setMinhasDisponibilidades(mapaD);
       }
+    }
+  }
+
+  async function gerarTreinosDoMes(e: React.FormEvent) {
+    e.preventDefault();
+    if (!userId || !isStaff || !loteTurmaId || !loteMes) return;
+    setGerandoLote(true);
+    setErro('');
+
+    const [anoStr, mesStr] = loteMes.split('-');
+    const ano = Number(anoStr);
+    const mesIndex = Number(mesStr) - 1;
+    const diasNoMes = new Date(ano, mesIndex + 1, 0).getDate();
+    const turmaObj = turmas.find((t) => t.id === loteTurmaId);
+
+    const novosEventos: any[] = [];
+
+    for (let dia = 1; dia <= diasNoMes; dia++) {
+      const dataObj = new Date(ano, mesIndex, dia);
+      const diaSemana = dataObj.getDay(); // 2 = Terça, 4 = Quinta, 6 = Sábado
+
+      let horarioEscolhido: string | null = null;
+      if (diaSemana === 2 && usarTerca) horarioEscolhido = horaTerca;
+      if (diaSemana === 4 && usarQuinta) horarioEscolhido = horaQuinta;
+      if (diaSemana === 6 && usarSabado) horarioEscolhido = horaSabado;
+
+      if (horarioEscolhido) {
+        const diaPad = String(dia).padStart(2, '0');
+        const isoLocal = `${anoStr}-${mesStr}-${diaPad}T${horarioEscolhido}:00`;
+        novosEventos.push({
+          turma_id: loteTurmaId,
+          titulo: `Treino de Campo — ${turmaObj?.nome || 'Joaca'}`,
+          tipo: 'treino_campo',
+          local: loteLocal,
+          data_hora: new Date(isoLocal).toISOString(),
+          status_treino: 'agendado',
+          criado_por: userId,
+        });
+      }
+    }
+
+    if (novosEventos.length === 0) {
+      setErro('Selecione pelo menos um dia da semana (Terça, Quinta ou Sábado).');
+      setGerandoLote(false);
+      return;
+    }
+
+    const { error } = await supabase.from('eventos').insert(novosEventos);
+    if (error) {
+      setErro('Erro ao gerar treinos em lote: ' + error.message);
+    } else {
+      setAbaStaff('nenhuma');
+      setAviso(
+        `${novosEventos.length} treinos gerados automaticamente para ${mesStr}/${anoStr}!`
+      );
+      setTimeout(() => setAviso(''), 4500);
+      await carregarEventosEDados(alunoId);
+    }
+    setGerandoLote(false);
+  }
+
+  async function cancelarEvento(evId: string) {
+    if (!isStaff) return;
+    if (!confirm('Deseja realmente cancelar este treino/evento?')) return;
+
+    const { error } = await supabase
+      .from('eventos')
+      .update({ status_treino: 'cancelado' })
+      .eq('id', evId);
+
+    if (error) {
+      setErro('Erro ao cancelar: ' + error.message);
+    } else {
+      setAviso('Evento cancelado e removido da agenda ativa.');
+      setTimeout(() => setAviso(''), 3000);
+      await carregarEventosEDados(alunoId);
+    }
+  }
+
+  async function salvarReagendamento(evId: string) {
+    if (!isStaff || !novaDataHora) return;
+    const { error } = await supabase
+      .from('eventos')
+      .update({ data_hora: new Date(novaDataHora).toISOString() })
+      .eq('id', evId);
+
+    if (error) {
+      setErro('Erro ao reagendar: ' + error.message);
+    } else {
+      setReagendandoId(null);
+      setNovaDataHora('');
+      setAviso('Data/horário atualizado com sucesso!');
+      setTimeout(() => setAviso(''), 3000);
+      await carregarEventosEDados(alunoId);
     }
   }
 
@@ -273,12 +398,11 @@ export default function CalendarioPage() {
 
     setJustificandoEventoId(null);
     setTextoJustificativa('');
-
-    if (jaConfirmado) {
-      setAviso('Check-in tardio enviado — aguardando aprovação do professor.');
-    } else {
-      setAviso('Presença registrada — aguardando confirmação do professor.');
-    }
+    setAviso(
+      jaConfirmado
+        ? 'Check-in tardio enviado — aguardando aprovação do professor.'
+        : 'Presença registrada — aguardando confirmação do professor.'
+    );
     setTimeout(() => setAviso(''), 4000);
 
     await carregarEventosEDados(alunoId);
@@ -291,13 +415,13 @@ export default function CalendarioPage() {
     setErro('');
 
     const { error } = await supabase.from('eventos').insert({
+      turma_id: tipo === 'treino_campo' ? turmaEventoId || null : null,
       titulo,
       tipo,
       modalidade_jogo: tipo === 'jogo' ? modalidadeJogo : null,
       competicao: tipo === 'jogo' && competicao ? competicao : null,
       local,
       data_hora: new Date(dataHora).toISOString(),
-      descricao: descricao || null,
       criado_por: userId,
     });
 
@@ -306,8 +430,7 @@ export default function CalendarioPage() {
     } else {
       setTitulo('');
       setCompeticao('');
-      setDescricao('');
-      setMostrarFormStaff(false);
+      setAbaStaff('nenhuma');
       await carregarEventosEDados(alunoId);
     }
     setSalvandoEvento(false);
@@ -336,12 +459,12 @@ export default function CalendarioPage() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
-      <div className="max-w-2xl mx-auto space-y-6">
+      <div className="max-w-3xl mx-auto space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-4">
           <div>
-            <h1 className="text-xl font-bold text-emerald-400">Calendário de Jogos & Check-in</h1>
+            <h1 className="text-xl font-bold text-emerald-400">Calendário de Treinos & Jogos</h1>
             <p className="text-xs text-zinc-400">
-              Marque sua disponibilidade para os jogos do ano e faça check-in nos treinos
+              Agenda oficial Toca da Coruja • Disponibilidade de Jogos & Check-in
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -350,7 +473,7 @@ export default function CalendarioPage() {
                 href="/escalacao"
                 className="text-xs bg-amber-600 font-semibold px-3 py-1.5 rounded-lg transition"
               >
-                🏉 Escalação & Jogos
+                🏉 Escalação & Viagem
               </Link>
             )}
             <Link
@@ -361,12 +484,6 @@ export default function CalendarioPage() {
             </Link>
           </div>
         </header>
-
-        {!alunoId && (
-          <div className="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/50 rounded-xl p-3">
-            Seu perfil ainda não está vinculado à lista de atletas. Solicite ao treinador o seu cadastro em <strong>Turmas</strong> com o mesmo nome completo.
-          </div>
-        )}
 
         {erro && (
           <p className="text-sm text-red-400 bg-red-950/50 border border-red-800 rounded-lg p-3">
@@ -413,28 +530,149 @@ export default function CalendarioPage() {
           </button>
         </div>
 
-        {/* Formulário exclusivo para Comissão Técnica (Cadastrar Jogos do Ano) */}
+        {/* Painel de Automação da Comissão Técnica */}
         {isStaff && (
-          <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
-            <div className="flex items-center justify-between">
+          <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold text-emerald-400">
-                  Cadastrar Jogo / Evento no Calendário
+                <h2 className="text-sm font-bold text-emerald-400">
+                  Gestão de Agenda (Comissão Técnica)
                 </h2>
                 <p className="text-xs text-zinc-400">
-                  Jogos ficam disponíveis para os atletas informarem disponibilidade
+                  Gere todos os treinos do mês em 1 clique ou cadastre jogos oficiais
                 </p>
               </div>
-              <button
-                onClick={() => setMostrarFormStaff(!mostrarFormStaff)}
-                className="bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold px-3 py-2 rounded-lg transition"
-              >
-                {mostrarFormStaff ? 'Fechar' : '+ Novo Jogo / Evento'}
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={() =>
+                    setAbaStaff(abaStaff === 'lote' ? 'nenhuma' : 'lote')
+                  }
+                  className="bg-amber-600 hover:bg-amber-500 text-xs font-bold px-3 py-2 rounded-lg transition"
+                >
+                  {abaStaff === 'lote' ? 'Fechar' : '⚡ Gerar Treinos do Mês'}
+                </button>
+                <button
+                  onClick={() =>
+                    setAbaStaff(abaStaff === 'individual' ? 'nenhuma' : 'individual')
+                  }
+                  className="bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold px-3 py-2 rounded-lg transition"
+                >
+                  {abaStaff === 'individual' ? 'Fechar' : '+ Novo Jogo / Evento'}
+                </button>
+              </div>
             </div>
 
-            {mostrarFormStaff && (
-              <form onSubmit={criarEvento} className="mt-4 pt-4 border-t border-zinc-800 space-y-3">
+            {/* GERADOR AUTOMÁTICO DO MÊS (PADRÃO TOCA DA CORUJA) */}
+            {abaStaff === 'lote' && (
+              <form
+                onSubmit={gerarTreinosDoMes}
+                className="pt-4 border-t border-zinc-800 space-y-3"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-zinc-400 mb-1">Turma</label>
+                    <select
+                      value={loteTurmaId}
+                      onChange={(e) => setLoteTurmaId(e.target.value)}
+                      className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-xs text-white"
+                    >
+                      {turmas.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-zinc-400 mb-1">Mês / Ano</label>
+                    <input
+                      type="month"
+                      required
+                      value={loteMes}
+                      onChange={(e) => setLoteMes(e.target.value)}
+                      className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-zinc-400 mb-1">Local</label>
+                    <input
+                      type="text"
+                      required
+                      value={loteLocal}
+                      onChange={(e) => setLoteLocal(e.target.value)}
+                      className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-xs text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-zinc-800/40 p-3 rounded-xl border border-zinc-700/60 text-xs">
+                  <label className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={usarTerca}
+                        onChange={(e) => setUsarTerca(e.target.checked)}
+                      />
+                      Terça-feira
+                    </span>
+                    <input
+                      type="time"
+                      value={horaTerca}
+                      onChange={(e) => setHoraTerca(e.target.value)}
+                      className="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-white"
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={usarQuinta}
+                        onChange={(e) => setUsarQuinta(e.target.checked)}
+                      />
+                      Quinta-feira
+                    </span>
+                    <input
+                      type="time"
+                      value={horaQuinta}
+                      onChange={(e) => setHoraQuinta(e.target.value)}
+                      className="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-white"
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={usarSabado}
+                        onChange={(e) => setUsarSabado(e.target.checked)}
+                      />
+                      Sábado
+                    </span>
+                    <input
+                      type="time"
+                      value={horaSabado}
+                      onChange={(e) => setHoraSabado(e.target.value)}
+                      className="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-white"
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={gerandoLote}
+                  className="w-full bg-amber-600 hover:bg-amber-500 font-bold py-2.5 rounded-lg text-xs"
+                >
+                  {gerandoLote
+                    ? 'Gerando treinos do mês...'
+                    : '⚡ Criar Todos os Treinos do Mês'}
+                </button>
+              </form>
+            )}
+
+            {/* CADASTRO INDIVIDUAL DE JOGO / EVENTO */}
+            {abaStaff === 'individual' && (
+              <form onSubmit={criarEvento} className="pt-4 border-t border-zinc-800 space-y-3">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <input
                     type="text"
@@ -450,12 +688,12 @@ export default function CalendarioPage() {
                     className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
                   >
                     <option value="jogo">Jogo / Competição</option>
-                    <option value="treino_campo">Treino Geral</option>
+                    <option value="treino_campo">Treino Avulso</option>
                     <option value="reuniao">Reunião / Vídeo</option>
                   </select>
                 </div>
 
-                {tipo === 'jogo' && (
+                {tipo === 'jogo' ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <select
                       value={modalidadeJogo}
@@ -473,6 +711,18 @@ export default function CalendarioPage() {
                       className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
                     />
                   </div>
+                ) : (
+                  <select
+                    value={turmaEventoId}
+                    onChange={(e) => setTurmaEventoId(e.target.value)}
+                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                  >
+                    {turmas.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        Turma: {t.nome}
+                      </option>
+                    ))}
+                  </select>
                 )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -523,29 +773,69 @@ export default function CalendarioPage() {
                   key={ev.id}
                   className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3"
                 >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                      {isJogo ? (
-                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-600">
-                          🏉 JOGO • RUGBY {ev.modalidade_jogo || 'XV'} (
-                          {ev.modalidade_jogo === 'Sevens' ? '12' : '23'} atletas)
-                        </span>
-                      ) : (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                          {ev.turmas?.nome || 'Treino'}
-                        </span>
-                      )}
-                      {ev.competicao && (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
-                          {ev.competicao}
-                        </span>
-                      )}
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                        {isJogo ? (
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-600">
+                            🏉 JOGO • RUGBY {ev.modalidade_jogo || 'XV'} (
+                            {ev.modalidade_jogo === 'Sevens' ? '12' : '23'} atletas)
+                          </span>
+                        ) : (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            {ev.turmas?.nome || 'Treino'}
+                          </span>
+                        )}
+                        {ev.competicao && (
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
+                            {ev.competicao}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-base font-semibold text-white">{ev.titulo}</h3>
+                      <p className="text-xs text-zinc-400 mt-0.5">
+                        📅 {formatarDataHora(ev.data_hora)} • 📍 {ev.local}
+                      </p>
                     </div>
-                    <h3 className="text-base font-semibold text-white">{ev.titulo}</h3>
-                    <p className="text-xs text-zinc-400 mt-0.5">
-                      📅 {formatarDataHora(ev.data_hora)} • 📍 {ev.local}
-                    </p>
+
+                    {/* Ações rápidas da Comissão: Reagendar / Cancelar */}
+                    {isStaff && (
+                      <div className="flex gap-1.5">
+                        <button
+                          onClick={() => {
+                            setReagendandoId(reagendandoId === ev.id ? null : ev.id);
+                            setNovaDataHora(ev.data_hora.slice(0, 16));
+                          }}
+                          className="text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2.5 py-1 rounded"
+                        >
+                          🕒 Reagendar
+                        </button>
+                        <button
+                          onClick={() => cancelarEvento(ev.id)}
+                          className="text-[11px] bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-800/60 px-2.5 py-1 rounded"
+                        >
+                          ✕ Cancelar
+                        </button>
+                      </div>
+                    )}
                   </div>
+
+                  {reagendandoId === ev.id && isStaff && (
+                    <div className="flex gap-2 bg-zinc-800/50 p-2.5 rounded-lg border border-zinc-700">
+                      <input
+                        type="datetime-local"
+                        value={novaDataHora}
+                        onChange={(e) => setNovaDataHora(e.target.value)}
+                        className="flex-1 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-white"
+                      />
+                      <button
+                        onClick={() => salvarReagendamento(ev.id)}
+                        className="bg-emerald-600 text-xs font-semibold px-3 py-1 rounded"
+                      >
+                        Salvar Nova Data
+                      </button>
+                    </div>
+                  )}
 
                   {/* FLUXO 1: DISPONIBILIDADE PARA JOGOS DO ANO */}
                   {isJogo ? (
@@ -605,19 +895,13 @@ export default function CalendarioPage() {
                         </button>
                       </div>
 
-                      {disp?.observacao && (
-                        <p className="text-xs text-zinc-400">
-                          Obs. enviada ao treinador: <em>{disp.observacao}</em>
-                        </p>
-                      )}
-
                       {justificandoEventoId === ev.id && (
                         <div className="flex gap-2 pt-1">
                           <input
                             type="text"
                             value={textoJustificativa}
                             onChange={(e) => setTextoJustificativa(e.target.value)}
-                            placeholder="Motivo / observação para o treinador (viagem, trabalho...)"
+                            placeholder="Motivo / observação para o treinador..."
                             className="flex-1 rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-1.5 text-xs text-white"
                           />
                           <button
@@ -648,8 +932,6 @@ export default function CalendarioPage() {
                         >
                           {minhaChamada.validado_professor
                             ? `✓ Presença confirmada pelo professor (${minhaChamada.status.toUpperCase()})`
-                            : minhaChamada.is_tardio
-                            ? '⏳ Check-in tardio — aguardando aprovação do professor'
                             : '⏳ Presença registrada — aguardando confirmação do professor'}
                         </div>
                       )}
