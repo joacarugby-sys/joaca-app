@@ -17,17 +17,16 @@ type Lesao = {
   protocolo_exercicios: string | null;
   mecanismo_lesao: string | null;
   data_ocorrencia: string;
-  profiles?: { nome_completo: string; posicao: string | null } | null;
 };
 
 type EvolucaoClinica = {
   id: string;
   lesao_id: string;
+  profissional_id: string;
   data_atendimento: string;
   eva_dor: number | null;
   rtp_momento: string | null;
   conduta_clinica: string;
-  profiles?: { nome_completo: string } | null;
 };
 
 type PerfilAtleta = {
@@ -71,6 +70,7 @@ export default function LesoesPage() {
   const [aviso, setAviso] = useState('');
 
   const [lesoes, setLesoes] = useState<Lesao[]>([]);
+  const [perfisMap, setPerfisMap] = useState<Record<string, PerfilAtleta>>({});
   const [atletas, setAtletas] = useState<PerfilAtleta[]>([]);
   const [evolucoesPorLesao, setEvolucoesPorLesao] = useState<
     Record<string, EvolucaoClinica[]>
@@ -120,14 +120,22 @@ export default function LesoesPage() {
       setRole(papel);
 
       const staff = ['treinador', 'fisioterapeuta', 'admin'].includes(papel);
-      if (staff) {
-        const { data: listaAtletas } = await supabase
-          .from('profiles')
-          .select('id, nome_completo, posicao')
-          .order('nome_completo', { ascending: true });
-        if (listaAtletas) {
-          setAtletas(listaAtletas);
-          if (listaAtletas.length > 0) setAtletaSelecionadoId(listaAtletas[0].id);
+
+      // Carrega perfis para exibir nomes sem ambiguidade de FK no Supabase
+      const { data: listaPerfis } = await supabase
+        .from('profiles')
+        .select('id, nome_completo, posicao')
+        .order('nome_completo', { ascending: true });
+
+      if (listaPerfis) {
+        setAtletas(listaPerfis);
+        const mapa: Record<string, PerfilAtleta> = {};
+        listaPerfis.forEach((p: PerfilAtleta) => {
+          mapa[p.id] = p;
+        });
+        setPerfisMap(mapa);
+        if (staff && listaPerfis.length > 0) {
+          setAtletaSelecionadoId(listaPerfis[0].id);
         }
       }
 
@@ -141,7 +149,7 @@ export default function LesoesPage() {
     setErro('');
     let query = supabase
       .from('lesoes')
-      .select('*, profiles(nome_completo, posicao)')
+      .select('*')
       .order('data_ocorrencia', { ascending: false });
 
     if (!staff) {
@@ -160,7 +168,7 @@ export default function LesoesPage() {
     if (registros.length > 0) {
       const { data: listaEv } = await supabase
         .from('lesoes_evolucoes')
-        .select('*, profiles(nome_completo)')
+        .select('*')
         .in(
           'lesao_id',
           registros.map((r) => r.id)
@@ -176,6 +184,8 @@ export default function LesoesPage() {
         });
         setEvolucoesPorLesao(mapa);
       }
+    } else {
+      setEvolucoesPorLesao({});
     }
   }
 
@@ -282,19 +292,30 @@ export default function LesoesPage() {
   }
 
   if (carregando) {
-    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando departamento médico...</div>;
+    return (
+      <div className="min-h-screen bg-zinc-950 text-white p-6">
+        Carregando departamento médico...
+      </div>
+    );
   }
 
   const lesoesFiltradas = lesoes.filter((l) => {
-    if (filtroRtp === 'ativas') return l.rtp_status !== 'alta_clinica' && l.status !== 'recuperada';
-    if (filtroRtp === 'altas') return l.rtp_status === 'alta_clinica' || l.status === 'recuperada';
+    if (filtroRtp === 'ativas') {
+      return l.rtp_status !== 'alta_clinica' && l.status !== 'recuperada';
+    }
+    if (filtroRtp === 'altas') {
+      return l.rtp_status === 'alta_clinica' || l.status === 'recuperada';
+    }
     return true;
   });
 
-  // Contadores rápidos para o Fisioterapeuta
   const qtdAfastados = lesoes.filter((l) => l.rtp_status === 'afastado').length;
-  const qtdTransicao = lesoes.filter((l) => l.rtp_status === 'transicao_sem_contato').length;
-  const qtdRestricao = lesoes.filter((l) => l.rtp_status === 'liberado_restricao').length;
+  const qtdTransicao = lesoes.filter(
+    (l) => l.rtp_status === 'transicao_sem_contato'
+  ).length;
+  const qtdRestricao = lesoes.filter(
+    (l) => l.rtp_status === 'liberado_restricao'
+  ).length;
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
@@ -341,15 +362,21 @@ export default function LesoesPage() {
         {isStaff && (
           <section className="grid grid-cols-3 gap-3">
             <div className="bg-zinc-900 border border-red-500/40 rounded-xl p-3 text-center">
-              <p className="text-[11px] text-red-300 font-bold uppercase">🔴 DM / Afastados</p>
+              <p className="text-[11px] text-red-300 font-bold uppercase">
+                🔴 DM / Afastados
+              </p>
               <p className="text-2xl font-bold text-white mt-1">{qtdAfastados}</p>
             </div>
             <div className="bg-zinc-900 border border-amber-500/40 rounded-xl p-3 text-center">
-              <p className="text-[11px] text-amber-300 font-bold uppercase">🟠 Sem Contato</p>
+              <p className="text-[11px] text-amber-300 font-bold uppercase">
+                🟠 Sem Contato
+              </p>
               <p className="text-2xl font-bold text-white mt-1">{qtdTransicao}</p>
             </div>
             <div className="bg-zinc-900 border border-yellow-500/40 rounded-xl p-3 text-center">
-              <p className="text-[11px] text-yellow-200 font-bold uppercase">🟡 Com Restrição</p>
+              <p className="text-[11px] text-yellow-200 font-bold uppercase">
+                🟡 Com Restrição
+              </p>
               <p className="text-2xl font-bold text-white mt-1">{qtdRestricao}</p>
             </div>
           </section>
@@ -529,6 +556,7 @@ export default function LesoesPage() {
               const rtp = RTP_CONFIG[lesao.rtp_status || 'afastado'];
               const evolucoes = evolucoesPorLesao[lesao.id] || [];
               const expandida = lesaoExpandidaId === lesao.id;
+              const nomeAtleta = perfisMap[lesao.atleta_id]?.nome_completo || 'Atleta';
 
               return (
                 <div
@@ -544,20 +572,23 @@ export default function LesoesPage() {
                           {rtp.label}
                         </span>
                         <span className="text-xs text-zinc-400">
-                          Data: {new Date(lesao.data_ocorrencia + 'T12:00:00').toLocaleDateString('pt-BR')}
+                          Data:{' '}
+                          {new Date(
+                            lesao.data_ocorrencia + 'T12:00:00'
+                          ).toLocaleDateString('pt-BR')}
                         </span>
                         {lesao.previsao_retorno && (
                           <span className="text-xs bg-zinc-800 text-emerald-300 px-2.5 py-0.5 rounded-full">
                             📅 Previsão Alta:{' '}
-                            {new Date(lesao.previsao_retorno + 'T12:00:00').toLocaleDateString('pt-BR')}
+                            {new Date(
+                              lesao.previsao_retorno + 'T12:00:00'
+                            ).toLocaleDateString('pt-BR')}
                           </span>
                         )}
                       </div>
 
                       <h3 className="text-base font-bold text-white pt-1">
-                        {isStaff && lesao.profiles?.nome_completo
-                          ? `${lesao.profiles.nome_completo} — `
-                          : ''}
+                        {isStaff ? `${nomeAtleta} — ` : ''}
                         {lesao.regiao_corpo}{' '}
                         <span className="text-xs font-normal text-zinc-400">
                           ({lesao.gravidade || 'avaliação'})
@@ -725,30 +756,32 @@ export default function LesoesPage() {
                           </p>
                         ) : (
                           <div className="space-y-2">
-                            {evolucoes.map((ev) => (
-                              <div
-                                key={ev.id}
-                                className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 text-xs space-y-1"
-                              >
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <span className="font-semibold text-emerald-300">
-                                    📅{' '}
-                                    {new Date(
-                                      ev.data_atendimento + 'T12:00:00'
-                                    ).toLocaleDateString('pt-BR')}
-                                    {ev.profiles?.nome_completo
-                                      ? ` • Fisio: ${ev.profiles.nome_completo}`
-                                      : ''}
-                                  </span>
-                                  {ev.eva_dor !== null && (
-                                    <span className="px-2 py-0.5 rounded bg-zinc-800 text-amber-300 font-semibold">
-                                      Dor EVA: {ev.eva_dor}/10
+                            {evolucoes.map((ev) => {
+                              const nomeFisio =
+                                perfisMap[ev.profissional_id]?.nome_completo;
+                              return (
+                                <div
+                                  key={ev.id}
+                                  className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 text-xs space-y-1"
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="font-semibold text-emerald-300">
+                                      📅{' '}
+                                      {new Date(
+                                        ev.data_atendimento + 'T12:00:00'
+                                      ).toLocaleDateString('pt-BR')}
+                                      {nomeFisio ? ` • Fisio: ${nomeFisio}` : ''}
                                     </span>
-                                  )}
+                                    {ev.eva_dor !== null && (
+                                      <span className="px-2 py-0.5 rounded bg-zinc-800 text-amber-300 font-semibold">
+                                        Dor EVA: {ev.eva_dor}/10
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-zinc-300">{ev.conduta_clinica}</p>
                                 </div>
-                                <p className="text-zinc-300">{ev.conduta_clinica}</p>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         )}
                       </div>
