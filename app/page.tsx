@@ -209,14 +209,13 @@ export default function HomePage() {
     }
   }
 
-  async function salvarTreinoExtra(e: React.FormEvent) {
+async function salvarTreinoExtra(e: React.FormEvent) {
     e.preventDefault();
     if (!userId) return;
     setSalvando(true);
     setErro('');
 
     const hojeLocal = new Date().toISOString().slice(0, 10);
-    const carga = Number(duracao) * Number(pse);
 
     const { error } = await supabase.from('treinos_extras').insert({
       atleta_id: userId,
@@ -224,7 +223,6 @@ export default function HomePage() {
       modalidade,
       duracao_minutos: Number(duracao),
       pse: Number(pse),
-      carga_interna: carga,
       observacoes: observacoes.trim() || null,
     });
 
