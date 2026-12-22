@@ -343,7 +343,7 @@ async function excluirTreinoExtra(treinoId: string) {
         <header className="space-y-3 border-b border-zinc-800 pb-4">
           <div>
             <h1 className="text-2xl font-bold text-emerald-400">Olá, {nome}</h1>
-            <p className="text-xs text-zinc-400">Joaca Rugby • Alto Rendimento PIE</p>
+            <p className="text-xs text-zinc-400">Joaca Rugby Clube</p>
           </div>
 
           <nav className="flex flex-wrap items-center gap-2">
