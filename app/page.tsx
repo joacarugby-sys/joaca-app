@@ -63,7 +63,17 @@ export default function HomePage() {
   });
   const [posicaoRanking, setPosicaoRanking] = useState<number | null>(null);
   const [totalAtletasRanking, setTotalAtletasRanking] = useState<number>(0);
-
+// Próximo Evento & RSVP Rápido
+  const [proximoEvento, setProximoEvento] = useState<{
+    id: string;
+    titulo: string;
+    tipo: string;
+    data_evento: string;
+    horario: string | null;
+    local: string | null;
+  } | null>(null);
+  const [statusRsvp, setStatusRsvp] = useState<string | null>(null);
+  const [salvandoRsvp, setSalvandoRsvp] = useState(false);
   // Formulário de treino extra
   const [modalidade, setModalidade] = useState('Academia / Musculação');
   const [duracao, setDuracao] = useState(60);
@@ -382,7 +392,64 @@ async function excluirTreinoExtra(treinoId: string) {
             {aviso}
           </p>
         )}
+{/* CARD DO PRÓXIMO EVENTO & RSVP EM 1 TOQUE */}
+        {proximoEvento && (
+          <section className="bg-gradient-to-r from-[#011c2e] to-[#063856] border border-[#0B5A86] rounded-2xl p-4 sm:p-5 shadow-lg">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    {proximoEvento.tipo === 'jogo' ? '🏆 Próximo Jogo' : '🏉 Próximo Treino'}
+                  </span>
+                  <span className="text-xs font-semibold text-[#93CEEB]">
+                    {new Date(proximoEvento.data_evento + 'T12:00:00').toLocaleDateString('pt-BR', {
+                      weekday: 'short',
+                      day: '2-digit',
+                      month: '2-digit',
+                    })}
+                    {proximoEvento.horario ? ` • ${proximoEvento.horario.slice(0, 5)}` : ''}
+                  </span>
+                </div>
 
+                <h2 className="text-base sm:text-lg font-bold text-white leading-snug">
+                  {proximoEvento.titulo}
+                </h2>
+
+                {proximoEvento.local && (
+                  <p className="text-xs text-zinc-300">📍 {proximoEvento.local}</p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={salvandoRsvp}
+                  onClick={() => responderProximoEvento('confirmado')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                    statusRsvp === 'confirmado' || statusRsvp === 'presente'
+                      ? 'bg-emerald-500 text-zinc-950 shadow-md ring-2 ring-emerald-300'
+                      : 'bg-zinc-900/80 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'
+                  }`}
+                >
+                  ✓ {statusRsvp === 'confirmado' || statusRsvp === 'presente' ? 'Confirmado' : 'Eu Vou'}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={salvandoRsvp}
+                  onClick={() => responderProximoEvento('ausente')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                    statusRsvp === 'ausente'
+                      ? 'bg-red-500 text-white shadow-md ring-2 ring-red-300'
+                      : 'bg-zinc-900/80 hover:bg-red-600/30 text-zinc-300 border border-zinc-700'
+                  }`}
+                >
+                  ✕ {statusRsvp === 'ausente' ? 'Ausente' : 'Não Vou'}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
         {/* SEÇÃO GAMIFICADA: MEU PROGRESSO NO MÊS (ESTILO GYMRATS) */}
         <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
