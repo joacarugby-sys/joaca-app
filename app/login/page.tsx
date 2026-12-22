@@ -79,7 +79,7 @@ export default function LoginPage() {
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
                   className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
-                  placeholder="Ex: Lherguino Tubarão de Brumadinho"
+                  placeholder="Ex: Lherguino Tubarão"
                 />
               </div>
               <div>
