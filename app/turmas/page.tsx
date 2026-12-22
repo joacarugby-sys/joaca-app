@@ -543,6 +543,27 @@ export default function TurmasPage() {
         );
     }
 
+    // Grava como 'ausente' todos os alunos da turma que ficaram sem registro
+    const semRegistro = alunosDaTurma.filter(
+      (aluno) => !chamadas.some((c) => c.aluno_id === aluno.id)
+    );
+
+    if (semRegistro.length > 0) {
+      await supabase.from('chamadas_treino').upsert(
+        semRegistro.map((aluno) => ({
+          evento_id: treinoSelecionadoId,
+          aluno_id: aluno.id,
+          status: 'ausente',
+          origem: 'professor',
+          validado_professor: true,
+          is_tardio: false,
+          atualizado_por: userId,
+          atualizado_em: new Date().toISOString(),
+        })),
+        { onConflict: 'evento_id,aluno_id' }
+      );
+    }
+
     const { error } = await supabase
       .from('eventos')
       .update({
@@ -983,13 +1004,24 @@ export default function TurmasPage() {
                     <div className="divide-y divide-zinc-800 border border-zinc-800 rounded-xl overflow-hidden">
                       {alunosDaTurma.map((aluno) => {
                         const reg = chamadas.find((c) => c.aluno_id === aluno.id && !c.is_tardio);
+                        const treinoJaPassou =
+                          treinoAtual && new Date(treinoAtual.data_hora) < new Date();
+                        const statusAtual = reg
+                          ? reg.status
+                          : treinoJaPassou
+                          ? 'ausente'
+                          : null;
                         const fezCheckin = reg && (reg.origem === 'atleta' || reg.origem === 'ambos');
 
                         return (
                           <div
                             key={aluno.id}
                             className={`p-3 flex flex-wrap items-center justify-between gap-2 transition ${
-                              fezCheckin ? 'bg-emerald-950/25' : 'bg-zinc-900/80'
+                              statusAtual === 'presente'
+                                ? 'bg-emerald-950/25'
+                                : statusAtual === 'ausente' && !reg
+                                ? 'bg-red-950/15'
+                                : 'bg-zinc-900/80'
                             }`}
                           >
                             <div>
@@ -997,14 +1029,18 @@ export default function TurmasPage() {
                                 <p className="text-sm font-medium text-white">{aluno.nome_completo}</p>
                                 {fezCheckin && (
                                   <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full">
-                                    📱 Check-in feito
+                                    📱 Registrado pelo atleta
                                   </span>
                                 )}
                               </div>
                               <p className="text-xs text-zinc-400">
                                 {aluno.posicao || 'Atleta'} •{' '}
                                 <span className="text-zinc-200 font-medium">
-                                  {reg ? reg.status.toUpperCase() : 'SEM REGISTRO'}
+                                  {reg
+                                    ? reg.status.toUpperCase()
+                                    : treinoJaPassou
+                                    ? 'AUSENTE (SEM REGISTRO)'
+                                    : 'AGUARDANDO TREINO'}
                                 </span>
                                 {reg?.justificativa ? ` (${reg.justificativa})` : ''}
                               </p>
@@ -1015,7 +1051,7 @@ export default function TurmasPage() {
                                 disabled={listaBloqueada}
                                 onClick={() => marcarChamada(aluno.id, 'presente')}
                                 className={`text-xs px-3 py-1.5 rounded-lg border transition ${
-                                  reg?.status === 'presente'
+                                  statusAtual === 'presente'
                                     ? 'bg-emerald-600 border-emerald-500 text-white'
                                     : 'bg-zinc-800 border-zinc-700 text-zinc-300 disabled:opacity-40'
                                 }`}
@@ -1026,7 +1062,7 @@ export default function TurmasPage() {
                                 disabled={listaBloqueada}
                                 onClick={() => marcarChamada(aluno.id, 'justificado')}
                                 className={`text-xs px-3 py-1.5 rounded-lg border transition ${
-                                  reg?.status === 'justificado'
+                                  statusAtual === 'justificado'
                                     ? 'bg-amber-600 border-amber-500 text-white'
                                     : 'bg-zinc-800 border-zinc-700 text-zinc-300 disabled:opacity-40'
                                 }`}
@@ -1037,7 +1073,7 @@ export default function TurmasPage() {
                                 disabled={listaBloqueada}
                                 onClick={() => marcarChamada(aluno.id, 'ausente')}
                                 className={`text-xs px-3 py-1.5 rounded-lg border transition ${
-                                  reg?.status === 'ausente'
+                                  statusAtual === 'ausente'
                                     ? 'bg-red-600 border-red-500 text-white'
                                     : 'bg-zinc-800 border-zinc-700 text-zinc-300 disabled:opacity-40'
                                 }`}

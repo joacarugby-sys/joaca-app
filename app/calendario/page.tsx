@@ -361,7 +361,6 @@ export default function CalendarioPage() {
     }
 
     setErro('');
-    const jaConfirmado = evento.status_treino === 'confirmado';
     const outraTurma = evento.turma_id ? !minhasTurmasIds.includes(evento.turma_id) : false;
     const dispositivo =
       typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 80) : 'web';
@@ -369,21 +368,20 @@ export default function CalendarioPage() {
     const existente = minhasChamadas[evento.id];
 
     if (existente) {
-      if (existente.validado_professor) {
-        setErro('Esta presença já foi confirmada pelo professor.');
-        return;
-      }
       const { error } = await supabase
         .from('chamadas_treino')
         .update({
           status,
-          justificativa: justificativaTexto,
+          origem: 'atleta',
+          validado_professor: true,
+          is_tardio: false,
+          justificativa: status === 'justificado' ? justificativaTexto : null,
           atualizado_em: new Date().toISOString(),
         })
         .eq('id', existente.id);
 
       if (error) {
-        setErro('Erro ao atualizar check-in: ' + error.message);
+        setErro('Erro ao atualizar frequência: ' + error.message);
         return;
       }
     } else {
@@ -392,15 +390,15 @@ export default function CalendarioPage() {
         aluno_id: alunoId,
         status,
         origem: 'atleta',
-        validado_professor: false,
-        is_tardio: jaConfirmado,
+        validado_professor: true,
+        is_tardio: false,
         outra_turma: outraTurma,
-        justificativa: justificativaTexto,
+        justificativa: status === 'justificado' ? justificativaTexto : null,
         dispositivo_info: dispositivo,
       });
 
       if (error) {
-        setErro('Erro ao registrar check-in: ' + error.message);
+        setErro('Erro ao registrar frequência: ' + error.message);
         return;
       }
     }
@@ -408,11 +406,11 @@ export default function CalendarioPage() {
     setJustificandoEventoId(null);
     setTextoJustificativa('');
     setAviso(
-      jaConfirmado
-        ? 'Check-in tardio enviado — aguardando aprovação do professor.'
-        : 'Presença registrada — aguardando confirmação do professor.'
+      status === 'presente'
+        ? 'Presença registrada no seu histórico!'
+        : 'Justificativa de ausência registrada!'
     );
-    setTimeout(() => setAviso(''), 4000);
+    setTimeout(() => setAviso(''), 3500);
 
     await carregarEventosEDados(alunoId);
   }
@@ -1177,76 +1175,102 @@ export default function CalendarioPage() {
                   ) : (
                     /* FLUXO 2: CHECK-IN DE TREINO REGULAR */
                     <>
-                      {minhaChamada && (
-                        <div
-                          className={`text-xs p-2.5 rounded-lg border ${
-                            minhaChamada.validado_professor
-                              ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-300'
-                              : 'bg-amber-950/40 border-amber-700/50 text-amber-200'
-                          }`}
-                        >
-                          {minhaChamada.validado_professor
-                            ? `✓ Presença confirmada pelo professor (${minhaChamada.status.toUpperCase()})`
-                            : '⏳ Presença registrada — aguardando confirmação do professor'}
-                        </div>
-                      )}
+                      {(() => {
+                        const treinoJaPassou = new Date(ev.data_hora) < new Date();
+                        const pertenceAMinhaTurma =
+                          ev.turma_id && minhasTurmasIds.includes(ev.turma_id);
+                        const statusEfetivo = minhaChamada
+                          ? minhaChamada.status
+                          : treinoJaPassou && pertenceAMinhaTurma
+                          ? 'ausente'
+                          : null;
 
-                      {!minhaChamada?.validado_professor && (
-                        <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center gap-2">
-                          {jaComecou ? (
-                            <button
-                              onClick={() => registrarCheckinAtleta(ev, 'presente')}
-                              className={`text-xs font-semibold px-4 py-2 rounded-lg border transition ${
-                                minhaChamada?.status === 'presente'
-                                  ? 'bg-emerald-600 border-emerald-500 text-white'
-                                  : 'bg-emerald-600/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-600 hover:text-white'
-                              }`}
-                            >
-                              ✓ Eu estive neste treino
-                            </button>
-                          ) : (
-                            <span className="text-xs text-zinc-500 italic">
-                              Check-in libera no horário do treino
-                            </span>
-                          )}
+                        return (
+                          <>
+                            {statusEfetivo && (
+                              <div
+                                className={`text-xs p-2.5 rounded-lg border ${
+                                  statusEfetivo === 'presente'
+                                    ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-300'
+                                    : statusEfetivo === 'justificado'
+                                    ? 'bg-amber-950/40 border-amber-700/50 text-amber-200'
+                                    : 'bg-red-950/40 border-red-700/50 text-red-300'
+                                }`}
+                              >
+                                {statusEfetivo === 'presente' && '✓ Presença registrada'}
+                                {statusEfetivo === 'justificado' &&
+                                  `📝 Ausência justificada${
+                                    minhaChamada?.justificativa
+                                      ? `: ${minhaChamada.justificativa}`
+                                      : ''
+                                  }`}
+                                {statusEfetivo === 'ausente' &&
+                                  (!minhaChamada
+                                    ? '✕ Ausente (treino encerrado sem registro — clique abaixo caso tenha participado ou queira justificar)'
+                                    : '✕ Ausência registrada')}
+                              </div>
+                            )}
 
-                          <button
-                            onClick={() => {
-                              setJustificandoEventoId(
-                                justificandoEventoId === ev.id ? null : ev.id
-                              );
-                              setTextoJustificativa(minhaChamada?.justificativa || '');
-                            }}
-                            className={`text-xs font-medium px-3 py-2 rounded-lg border transition ${
-                              minhaChamada?.status === 'justificado'
-                                ? 'bg-amber-600 border-amber-500 text-white'
-                                : 'bg-zinc-800 border-zinc-700 text-zinc-300'
-                            }`}
-                          >
-                            Justificar ausência
-                          </button>
-                        </div>
-                      )}
+                            <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center gap-2">
+                              {jaComecou ? (
+                                <button
+                                  type="button"
+                                  onClick={() => registrarCheckinAtleta(ev, 'presente')}
+                                  className={`text-xs font-semibold px-4 py-2 rounded-lg border transition ${
+                                    statusEfetivo === 'presente'
+                                      ? 'bg-emerald-600 border-emerald-500 text-white'
+                                      : 'bg-emerald-600/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-600 hover:text-white'
+                                  }`}
+                                >
+                                  ✓ Eu estive neste treino
+                                </button>
+                              ) : (
+                                <span className="text-xs text-zinc-500 italic">
+                                  Check-in libera no horário do treino
+                                </span>
+                              )}
 
-                      {justificandoEventoId === ev.id && (
-                        <div className="flex gap-2 pt-1">
-                          <input
-                            type="text"
-                            value={textoJustificativa}
-                            onChange={(e) => setTextoJustificativa(e.target.value)}
-                            placeholder="Motivo (trabalho, aula, fisioterapia...)"
-                            className="flex-1 rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-1.5 text-xs text-white"
-                          />
-                          <button
-                            onClick={() =>
-                              registrarCheckinAtleta(ev, 'justificado', textoJustificativa)
-                            }
-                            className="bg-amber-600 hover:bg-amber-500 text-xs font-semibold px-3 py-1.5 rounded-lg"
-                          >
-                            Enviar
-                          </button>
-                        </div>
-                      )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setJustificandoEventoId(
+                                    justificandoEventoId === ev.id ? null : ev.id
+                                  );
+                                  setTextoJustificativa(minhaChamada?.justificativa || '');
+                                }}
+                                className={`text-xs font-medium px-3 py-2 rounded-lg border transition ${
+                                  statusEfetivo === 'justificado'
+                                    ? 'bg-amber-600 border-amber-500 text-white'
+                                    : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:border-amber-500/60'
+                                }`}
+                              >
+                                Justificar ausência
+                              </button>
+                            </div>
+
+                            {justificandoEventoId === ev.id && (
+                              <div className="flex gap-2 pt-1">
+                                <input
+                                  type="text"
+                                  value={textoJustificativa}
+                                  onChange={(e) => setTextoJustificativa(e.target.value)}
+                                  placeholder="Motivo (trabalho, aula, fisioterapia...)"
+                                  className="flex-1 rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-1.5 text-xs text-white"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    registrarCheckinAtleta(ev, 'justificado', textoJustificativa)
+                                  }
+                                  className="bg-amber-600 hover:bg-amber-500 text-xs font-semibold px-3 py-1.5 rounded-lg"
+                                >
+                                  Salvar
+                                </button>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </>
                   )}
                 </div>
