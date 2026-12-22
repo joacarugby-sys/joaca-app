@@ -600,16 +600,32 @@ async function excluirTreinoExtra(treinoId: string) {
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Esforço / PSE (1 a 10)</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  required
-                  value={pse}
-                  onChange={(e) => setPse(Number(e.target.value))}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-sm text-white"
-                />
+                <label className="block text-xs text-zinc-400 mb-1">
+                  Esforço / PSE: <strong className="text-white">{pse}/10</strong>
+                </label>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((nota) => {
+                    const ativo = pse === nota;
+                    return (
+                      <button
+                        key={nota}
+                        type="button"
+                        onClick={() => setPse(nota)}
+                        className={`py-2 rounded-lg text-xs font-bold transition ${
+                          ativo
+                            ? nota >= 8
+                              ? 'bg-red-500 text-white ring-2 ring-red-300'
+                              : nota >= 5
+                              ? 'bg-amber-500 text-zinc-950 ring-2 ring-amber-200'
+                              : 'bg-emerald-500 text-zinc-950 ring-2 ring-emerald-200'
+                            : 'bg-zinc-800 text-zinc-300 border border-zinc-700 hover:border-zinc-500'
+                        }`}
+                      >
+                        {nota}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
