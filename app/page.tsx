@@ -218,7 +218,35 @@ export default function HomePage() {
       }
     }
   }
+async function responderProximoEvento(novoStatus: 'confirmado' | 'ausente') {
+    if (!userId || !proximoEvento) return;
+    setSalvandoRsvp(true);
 
+    const { error } = await supabase
+      .from('presencas')
+      .upsert(
+        {
+          evento_id: proximoEvento.id,
+          atleta_id: userId,
+          status: novoStatus,
+        },
+        { onConflict: 'evento_id,atleta_id' }
+      );
+
+    if (error) {
+      setErro('Erro ao confirmar presença: ' + error.message);
+    } else {
+      setStatusRsvp(novoStatus);
+      setAviso(
+        novoStatus === 'confirmado'
+          ? `Presença confirmada em: ${proximoEvento.titulo}!`
+          : `Ausência registrada em: ${proximoEvento.titulo}.`
+      );
+      setTimeout(() => setAviso(''), 3500);
+      await carregarProgressoERanking(userId);
+    }
+    setSalvandoRsvp(false);
+  }
 async function salvarTreinoExtra(e: React.FormEvent) {
     e.preventDefault();
     if (!userId) return;
