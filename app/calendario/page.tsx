@@ -59,6 +59,13 @@ export default function CalendarioPage() {
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
 
+  // Estados do Calendário Mensal Visual
+  const [mesVisualizacao, setMesVisualizacao] = useState<Date>(() => {
+    const hoje = new Date();
+    return new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+  });
+  const [diaSelecionadoIso, setDiaSelecionadoIso] = useState<string | null>(null);
+
   // Formulário Individual (Jogo / Evento)
   const [abaStaff, setAbaStaff] = useState<'nenhuma' | 'individual' | 'lote'>('nenhuma');
   const [titulo, setTitulo] = useState('');
@@ -93,7 +100,7 @@ export default function CalendarioPage() {
   const isStaff = ['treinador', 'fisioterapeuta', 'admin'].includes(role);
 
   useEffect(() => {
-   setLoteMes(new Date().toISOString().slice(0, 7)); 
+    setLoteMes(new Date().toISOString().slice(0, 7));
     async function inicializar() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
@@ -252,6 +259,7 @@ export default function CalendarioPage() {
       setErro('Erro ao gerar treinos em lote: ' + error.message);
     } else {
       setAbaStaff('nenhuma');
+      setMesVisualizacao(new Date(ano, mesIndex, 1));
       setAviso(
         `${novosEventos.length} treinos gerados automaticamente para ${mesStr}/${anoStr}!`
       );
@@ -429,6 +437,10 @@ export default function CalendarioPage() {
     if (error) {
       setErro('Erro ao criar evento: ' + error.message);
     } else {
+      const dataCriada = new Date(dataHora);
+      if (!isNaN(dataCriada.getTime())) {
+        setMesVisualizacao(new Date(dataCriada.getFullYear(), dataCriada.getMonth(), 1));
+      }
       setTitulo('');
       setCompeticao('');
       setAbaStaff('nenhuma');
@@ -448,6 +460,14 @@ export default function CalendarioPage() {
     });
   }
 
+  function obterChaveDiaLocal(iso: string) {
+    const d = new Date(iso);
+    const ano = d.getFullYear();
+    const mes = String(d.getMonth() + 1).padStart(2, '0');
+    const dia = String(d.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+  }
+
   if (carregando) {
     return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando calendário...</div>;
   }
@@ -457,6 +477,33 @@ export default function CalendarioPage() {
     if (filtroAba === 'minhas') return ev.turma_id && minhasTurmasIds.includes(ev.turma_id);
     return true;
   });
+
+  // Agrupamento dinâmico dos eventos por dia (YYYY-MM-DD) para o calendário visual
+  const eventosPorDia: Record<string, Evento[]> = {};
+  eventosFiltrados.forEach((ev) => {
+    const chave = obterChaveDiaLocal(ev.data_hora);
+    if (!eventosPorDia[chave]) eventosPorDia[chave] = [];
+    eventosPorDia[chave].push(ev);
+  });
+
+  // Cálculo da grade do mês exibido
+  const anoVis = mesVisualizacao.getFullYear();
+  const mesVis = mesVisualizacao.getMonth();
+  const primeiroDiaSemana = new Date(anoVis, mesVis, 1).getDay(); // 0 = Dom ... 6 = Sáb
+  const totalDiasMes = new Date(anoVis, mesVis + 1, 0).getDate();
+  const hojeChave = obterChaveDiaLocal(new Date().toISOString());
+
+  const nomeMesAno = mesVisualizacao.toLocaleDateString('pt-BR', {
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const eventosDoDiaSelecionado = diaSelecionadoIso ? eventosPorDia[diaSelecionadoIso] || [] : [];
+
+  // Lista exibida abaixo: se houver dia clicado no calendário visual, filtra por ele; senão mostra todos do filtro
+  const listaExibida = diaSelecionadoIso
+    ? eventosFiltrados.filter((ev) => obterChaveDiaLocal(ev.data_hora) === diaSelecionadoIso)
+    : eventosFiltrados;
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
@@ -500,7 +547,10 @@ export default function CalendarioPage() {
         {/* Filtros */}
         <div className="flex flex-wrap gap-2">
           <button
-            onClick={() => setFiltroAba('todos')}
+            onClick={() => {
+              setFiltroAba('todos');
+              setDiaSelecionadoIso(null);
+            }}
             className={`text-xs px-3 py-1.5 rounded-lg border transition ${
               filtroAba === 'todos'
                 ? 'bg-emerald-600 border-emerald-500 text-white'
@@ -510,7 +560,10 @@ export default function CalendarioPage() {
             Todos
           </button>
           <button
-            onClick={() => setFiltroAba('jogos')}
+            onClick={() => {
+              setFiltroAba('jogos');
+              setDiaSelecionadoIso(null);
+            }}
             className={`text-xs px-3 py-1.5 rounded-lg border transition ${
               filtroAba === 'jogos'
                 ? 'bg-amber-600 border-amber-500 font-semibold'
@@ -520,7 +573,10 @@ export default function CalendarioPage() {
             🏉 Jogos do Ano
           </button>
           <button
-            onClick={() => setFiltroAba('minhas')}
+            onClick={() => {
+              setFiltroAba('minhas');
+              setDiaSelecionadoIso(null);
+            }}
             className={`text-xs px-3 py-1.5 rounded-lg border transition ${
               filtroAba === 'minhas'
                 ? 'bg-emerald-600 border-emerald-500 text-white'
@@ -530,6 +586,204 @@ export default function CalendarioPage() {
             Minhas Turmas
           </button>
         </div>
+
+        {/* CALENDÁRIO MENSAL VISUAL DINÂMICO */}
+        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-white">Calendário do Mês</h2>
+              <p className="text-xs text-zinc-400">
+                Toque num dia destacado para ver os treinos ou jogos agendados
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 bg-zinc-950/70 border border-zinc-800 rounded-xl px-2 py-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMesVisualizacao(new Date(anoVis, mesVis - 1, 1));
+                  setDiaSelecionadoIso(null);
+                }}
+                aria-label="Mês anterior"
+                className="px-2 py-1 text-xs font-bold text-zinc-300 hover:text-white rounded-lg hover:bg-zinc-800 transition"
+              >
+                ‹
+              </button>
+              <span className="text-xs font-bold uppercase tracking-wide text-zinc-200 min-w-[125px] text-center">
+                {nomeMesAno}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setMesVisualizacao(new Date(anoVis, mesVis + 1, 1));
+                  setDiaSelecionadoIso(null);
+                }}
+                aria-label="Próximo mês"
+                className="px-2 py-1 text-xs font-bold text-zinc-300 hover:text-white rounded-lg hover:bg-zinc-800 transition"
+              >
+                ›
+              </button>
+            </div>
+          </div>
+
+          {/* Cabeçalho dos dias da semana */}
+          <div className="grid grid-cols-7 gap-1.5 text-center">
+            {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((letra, idx) => (
+              <div key={idx} className="text-[11px] font-bold text-zinc-400 py-1">
+                {letra}
+              </div>
+            ))}
+          </div>
+
+          {/* Grade dos dias do mês */}
+          <div className="grid grid-cols-7 gap-1.5">
+            {Array.from({ length: primeiroDiaSemana }).map((_, idx) => (
+              <div key={`vazio-${idx}`} className="h-12" />
+            ))}
+
+            {Array.from({ length: totalDiasMes }).map((_, idx) => {
+              const diaNum = idx + 1;
+              const chaveDia = `${anoVis}-${String(mesVis + 1).padStart(2, '0')}-${String(
+                diaNum
+              ).padStart(2, '0')}`;
+              const evsDia = eventosPorDia[chaveDia] || [];
+              const temJogo = evsDia.some((e) => e.tipo === 'jogo');
+              const temTreino = evsDia.some((e) => e.tipo === 'treino_campo');
+              const temReuniao = evsDia.some((e) => e.tipo === 'reuniao');
+              const selecionado = diaSelecionadoIso === chaveDia;
+              const isHoje = hojeChave === chaveDia;
+
+              let estiloCard =
+                'bg-zinc-950/40 text-zinc-400 border-transparent hover:border-zinc-700';
+
+              if (temJogo) {
+                estiloCard =
+                  'bg-amber-950/60 text-amber-300 border-amber-500/40 hover:border-amber-400';
+              } else if (temTreino) {
+                estiloCard =
+                  'bg-emerald-950/60 text-emerald-300 border-emerald-500/40 hover:border-emerald-400';
+              } else if (temReuniao) {
+                estiloCard =
+                  'bg-sky-950/60 text-sky-300 border-sky-500/40 hover:border-sky-400';
+              }
+
+              return (
+                <button
+                  key={chaveDia}
+                  type="button"
+                  onClick={() =>
+                    setDiaSelecionadoIso(selecionado ? null : chaveDia)
+                  }
+                  className={`h-12 rounded-xl border flex flex-col items-center justify-center gap-1 transition cursor-pointer ${estiloCard} ${
+                    selecionado
+                      ? 'ring-2 ring-white !border-white font-bold scale-[1.03]'
+                      : isHoje
+                      ? 'ring-1 ring-emerald-400/70'
+                      : ''
+                  }`}
+                >
+                  <span className="text-xs font-semibold leading-none">{diaNum}</span>
+
+                  {evsDia.length > 0 && (
+                    <div className="flex items-center gap-1">
+                      {temJogo && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                      )}
+                      {temTreino && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                      )}
+                      {temReuniao && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+                      )}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Legenda */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80 text-[11px] text-zinc-400">
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" />
+                Treino de campo
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block" />
+                Jogo / Competição
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block" />
+                Reunião / Vídeo
+              </span>
+            </div>
+
+            {diaSelecionadoIso && (
+              <button
+                type="button"
+                onClick={() => setDiaSelecionadoIso(null)}
+                className="text-emerald-400 hover:underline font-semibold"
+              >
+                Mostrar todos os dias
+              </button>
+            )}
+          </div>
+
+          {/* Resumo rápido do dia tocado */}
+          {diaSelecionadoIso && (
+            <div className="pt-3 border-t border-zinc-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-white">
+                  Dia{' '}
+                  {new Date(diaSelecionadoIso + 'T12:00:00').toLocaleDateString('pt-BR', {
+                    day: '2-digit',
+                    month: 'long',
+                  })}
+                </p>
+                <span className="text-[11px] text-zinc-400">
+                  {eventosDoDiaSelecionado.length}{' '}
+                  {eventosDoDiaSelecionado.length === 1 ? 'atividade' : 'atividades'}
+                </span>
+              </div>
+
+              {eventosDoDiaSelecionado.length === 0 ? (
+                <p className="text-xs text-zinc-400">
+                  Nenhum treino ou jogo agendado para este dia.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {eventosDoDiaSelecionado.map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="flex items-center justify-between bg-zinc-950/70 border border-zinc-800 rounded-xl px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            ev.tipo === 'jogo'
+                              ? 'bg-amber-400'
+                              : ev.tipo === 'treino_campo'
+                              ? 'bg-emerald-400'
+                              : 'bg-sky-400'
+                          }`}
+                        />
+                        <span className="font-semibold text-white truncate">{ev.titulo}</span>
+                      </div>
+                      <span className="text-zinc-400 shrink-0 ml-2">
+                        {new Date(ev.data_hora).toLocaleTimeString('pt-BR', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}{' '}
+                        • {ev.local}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
 
         {/* Painel de Automação da Comissão Técnica */}
         {isStaff && (
@@ -758,12 +1012,12 @@ export default function CalendarioPage() {
 
         {/* Lista de Eventos */}
         <section className="space-y-4">
-          {eventosFiltrados.length === 0 ? (
+          {listaExibida.length === 0 ? (
             <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
               Nenhum evento encontrado neste filtro.
             </div>
           ) : (
-            eventosFiltrados.map((ev) => {
+            listaExibida.map((ev) => {
               const isJogo = ev.tipo === 'jogo';
               const disp = minhasDisponibilidades[ev.id];
               const minhaChamada = minhasChamadas[ev.id];
