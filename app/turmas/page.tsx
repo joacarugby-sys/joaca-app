@@ -16,10 +16,18 @@ type Turma = {
 
 type Aluno = {
   id: string;
+  profile_id?: string | null;
   nome_completo: string;
   posicao: string | null;
   sexo: string | null;
   ativo: boolean;
+};
+
+type AtletaDisponivelApp = {
+  profile_id: string;
+  aluno_id: string | null;
+  nome_completo: string;
+  posicao: string | null;
 };
 
 type EventoTreino = {
@@ -60,6 +68,11 @@ export default function TurmasPage() {
   const [treinosDaTurma, setTreinosDaTurma] = useState<EventoTreino[]>([]);
   const [treinoSelecionadoId, setTreinoSelecionadoId] = useState<string>('');
   const [chamadas, setChamadas] = useState<RegistroChamada[]>([]);
+
+  // Inclusão em lote de atletas cadastrados no app sem turma
+  const [atletasSemTurmaApp, setAtletasSemTurmaApp] = useState<AtletaDisponivelApp[]>([]);
+  const [selecionadosLote, setSelecionadosLote] = useState<string[]>([]);
+  const [salvandoLote, setSalvandoLote] = useState(false);
 
   // Formulário: Nova Turma
   const [mostrarFormTurma, setMostrarFormTurma] = useState(false);
@@ -124,9 +137,11 @@ export default function TurmasPage() {
   }, [treinoSelecionadoId]);
 
   async function carregarTurmasEAlunos() {
-    const [resTurmas, resAlunos] = await Promise.all([
+    const [resTurmas, resAlunos, resProfiles, resTodosVinculos] = await Promise.all([
       supabase.from('turmas').select('*').eq('ativa', true).order('nome', { ascending: true }),
       supabase.from('alunos_clube').select('*').eq('ativo', true).order('nome_completo', { ascending: true }),
+      supabase.from('profiles').select('id, nome_completo, posicao, role').order('nome_completo', { ascending: true }),
+      supabase.from('turma_alunos').select('aluno_id'),
     ]);
 
     if (resTurmas.data) {
@@ -136,9 +151,37 @@ export default function TurmasPage() {
         setLocalTreino(resTurmas.data[0].local_padrao);
       }
     }
+
+    const alunosAtivos: Aluno[] = resAlunos.data || [];
     if (resAlunos.data) {
-      setTodosAlunos(resAlunos.data);
+      setTodosAlunos(alunosAtivos);
     }
+
+    // Filtra atletas cadastrados no app (profiles) que ainda não estão em nenhuma turma (turma_alunos)
+    const idsAlunosEmAlgumaTurma = new Set((resTodosVinculos.data || []).map((v: any) => v.aluno_id));
+    const alunoPorProfileId = new Map<string, Aluno>();
+    alunosAtivos.forEach((a) => {
+      if (a.profile_id) alunoPorProfileId.set(a.profile_id, a);
+    });
+
+    const disponiveis: AtletaDisponivelApp[] = (resProfiles.data || [])
+      .filter((p: any) => {
+        const fichaExistente = alunoPorProfileId.get(p.id);
+        // Se ainda não tem ficha em alunos_clube OU se a ficha não está em nenhuma turma
+        return !fichaExistente || !idsAlunosEmAlgumaTurma.has(fichaExistente.id);
+      })
+      .map((p: any) => {
+        const fichaExistente = alunoPorProfileId.get(p.id);
+        return {
+          profile_id: p.id,
+          aluno_id: fichaExistente?.id || null,
+          nome_completo: fichaExistente?.nome_completo || p.nome_completo || 'Atleta sem nome',
+          posicao: fichaExistente?.posicao || p.posicao || null,
+        };
+      });
+
+    setAtletasSemTurmaApp(disponiveis);
+    setSelecionadosLote([]);
   }
 
   async function carregarDetalhesDaTurma(turmaId: string) {
@@ -255,8 +298,89 @@ export default function TurmasPage() {
       { turma_id: turmaSelecionadaId, aluno_id: alunoId },
       { onConflict: 'turma_id,aluno_id' }
     );
+    await carregarTurmasEAlunos();
     await carregarDetalhesDaTurma(turmaSelecionadaId);
     mostrarFeedback('Atleta adicionado à turma.');
+  }
+
+  function alternarSelecaoLote(profileId: string) {
+    setSelecionadosLote((prev) =>
+      prev.includes(profileId)
+        ? prev.filter((id) => id !== profileId)
+        : [...prev, profileId]
+    );
+  }
+
+  function selecionarTodosSemTurma() {
+    if (selecionadosLote.length === atletasSemTurmaApp.length) {
+      setSelecionadosLote([]);
+    } else {
+      setSelecionadosLote(atletasSemTurmaApp.map((a) => a.profile_id));
+    }
+  }
+
+  async function vincularSelecionadosEmLote() {
+    if (!userId || !turmaSelecionadaId || selecionadosLote.length === 0) return;
+    setSalvandoLote(true);
+    setErro('');
+
+    const escolhidos = atletasSemTurmaApp.filter((a) =>
+      selecionadosLote.includes(a.profile_id)
+    );
+
+    const idsAlunosParaVincular: string[] = [];
+
+    // 1. Aproveita os que já possuem registro em alunos_clube
+    escolhidos.forEach((a) => {
+      if (a.aluno_id) idsAlunosParaVincular.push(a.aluno_id);
+    });
+
+    // 2. Cria registro em alunos_clube para os que ainda não tinham
+    const semFicha = escolhidos.filter((a) => !a.aluno_id);
+    if (semFicha.length > 0) {
+      const { data: criados, error: erroCriacao } = await supabase
+        .from('alunos_clube')
+        .insert(
+          semFicha.map((a) => ({
+            profile_id: a.profile_id,
+            nome_completo: a.nome_completo,
+            posicao: a.posicao,
+            criado_por: userId,
+            ativo: true,
+          }))
+        )
+        .select('id');
+
+      if (erroCriacao) {
+        setErro('Erro ao criar fichas dos atletas: ' + erroCriacao.message);
+        setSalvandoLote(false);
+        return;
+      }
+
+      (criados || []).forEach((c: any) => idsAlunosParaVincular.push(c.id));
+    }
+
+    // 3. Vincula todos na turma_alunos em uma única operação
+    if (idsAlunosParaVincular.length > 0) {
+      const { error: erroVinculo } = await supabase.from('turma_alunos').upsert(
+        idsAlunosParaVincular.map((alunoId) => ({
+          turma_id: turmaSelecionadaId,
+          aluno_id: alunoId,
+        })),
+        { onConflict: 'turma_id,aluno_id' }
+      );
+
+      if (erroVinculo) {
+        setErro('Erro ao vincular atletas na turma: ' + erroVinculo.message);
+        setSalvandoLote(false);
+        return;
+      }
+    }
+
+    await carregarTurmasEAlunos();
+    await carregarDetalhesDaTurma(turmaSelecionadaId);
+    setSalvandoLote(false);
+    mostrarFeedback(`${escolhidos.length} atleta(s) adicionado(s) à turma!`);
   }
 
   async function criarTreinoParaTurma(e: React.FormEvent) {
@@ -598,6 +722,71 @@ export default function TurmasPage() {
               <h2 className="text-base font-semibold">
                 Atletas da Turma ({alunosDaTurma.length})
               </h2>
+
+              {/* SELEÇÃO EM LOTE DE ATLETAS CADASTRADOS NO APP SEM TURMA */}
+              {atletasSemTurmaApp.length > 0 && (
+                <div className="bg-zinc-800/50 border border-zinc-700/80 rounded-xl p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-bold text-emerald-400">
+                        👥 Atletas cadastrados no app sem turma ({atletasSemTurmaApp.length})
+                      </h3>
+                      <p className="text-[11px] text-zinc-400">
+                        Marque os atletas abaixo para adicioná-los a esta turma de uma vez só
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={selecionarTodosSemTurma}
+                      className="text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 px-2.5 py-1 rounded-lg text-zinc-200 transition"
+                    >
+                      {selecionadosLote.length === atletasSemTurmaApp.length
+                        ? 'Desmarcar todos'
+                        : 'Selecionar todos'}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
+                    {atletasSemTurmaApp.map((atleta) => {
+                      const marcado = selecionadosLote.includes(atleta.profile_id);
+                      return (
+                        <label
+                          key={atleta.profile_id}
+                          className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs transition ${
+                            marcado
+                              ? 'bg-emerald-950/60 border-emerald-500 text-white'
+                              : 'bg-zinc-900/80 border-zinc-700/70 text-zinc-300 hover:border-zinc-500'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={marcado}
+                            onChange={() => alternarSelecaoLote(atleta.profile_id)}
+                            className="accent-emerald-500 w-3.5 h-3.5 rounded shrink-0"
+                          />
+                          <span className="truncate">
+                            <strong>{atleta.nome_completo}</strong>
+                            {atleta.posicao ? ` • ${atleta.posicao}` : ''}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled={selecionadosLote.length === 0 || salvandoLote}
+                      onClick={vincularSelecionadosEmLote}
+                      className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold px-3.5 py-2 rounded-lg transition"
+                    >
+                      {salvandoLote
+                        ? 'Adicionando...'
+                        : `+ Adicionar ${selecionadosLote.length} selecionado(s) à turma`}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <form
                 onSubmit={cadastrarEVincularAluno}
