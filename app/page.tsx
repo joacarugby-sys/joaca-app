@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { EscudoJoaca } from '../components/EscudoJoaca';
 
 type TreinoExtra = {
   id: string;
@@ -48,6 +49,7 @@ const REACOES_OPCOES = [
 export default function HomePage() {
   const router = useRouter();
   const [userId, setUserId] = useState<string | null>(null);
+  const [alunoId, setAlunoId] = useState<string | null>(null);
   const [nome, setNome] = useState('Atleta');
   const [role, setRole] = useState('atleta');
   const [carregando, setCarregando] = useState(true);
@@ -63,18 +65,22 @@ export default function HomePage() {
   });
   const [posicaoRanking, setPosicaoRanking] = useState<number | null>(null);
   const [totalAtletasRanking, setTotalAtletasRanking] = useState<number>(0);
-// Próximo Evento & RSVP Rápido
+
+  // Próximo Evento & Justificativa Rápida
   const [proximoEvento, setProximoEvento] = useState<{
     id: string;
     titulo: string;
     tipo: string;
-    data_evento: string;
-    horario: string | null;
+    data_hora: string;
     local: string | null;
   } | null>(null);
-  const [statusRsvp, setStatusRsvp] = useState<string | null>(null);
+  const [justificandoProximo, setJustificandoProximo] = useState(false);
+  const [motivoProximo, setMotivoProximo] = useState('');
+  const [statusChamadaProximo, setStatusChamadaProximo] = useState<string | null>(null);
   const [salvandoRsvp, setSalvandoRsvp] = useState(false);
-  // Formulário de treino extra
+
+  // Formulário / Modal de Registrar Treino Extra
+  const [modalTreinoAberto, setModalTreinoAberto] = useState(false);
   const [modalidade, setModalidade] = useState('Academia / Musculação');
   const [duracao, setDuracao] = useState('60');
   const [pse, setPse] = useState(7);
@@ -109,16 +115,56 @@ export default function HomePage() {
       if (perfil?.nome_completo) setNome(perfil.nome_completo);
       if (perfil?.role) setRole(perfil.role);
 
+      // Busca o aluno_id vinculado para justificativa rápida no próximo treino
+      const { data: alunoRow } = await supabase
+        .from('alunos_clube')
+        .select('id')
+        .eq('profile_id', user.id)
+        .maybeSingle();
+
+      const aid = alunoRow?.id || null;
+      setAlunoId(aid);
+
       await Promise.all([
         carregarPerfis(),
         carregarFeedEReacoes(),
         carregarProgressoERanking(user.id),
+        carregarProximoEvento(aid),
       ]);
 
       setCarregando(false);
     }
     carregar();
   }, [router]);
+
+  async function carregarProximoEvento(aid: string | null) {
+    const agoraIso = new Date().toISOString();
+    const { data: prox } = await supabase
+      .from('eventos')
+      .select('id, titulo, tipo, data_hora, local')
+      .neq('status_treino', 'cancelado')
+      .gte('data_hora', agoraIso)
+      .order('data_hora', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (prox) {
+      setProximoEvento(prox);
+      if (aid) {
+        const { data: chamada } = await supabase
+          .from('chamadas_treino')
+          .select('status, justificativa')
+          .eq('evento_id', prox.id)
+          .eq('aluno_id', aid)
+          .maybeSingle();
+
+        if (chamada) {
+          setStatusChamadaProximo(chamada.status);
+          if (chamada.justificativa) setMotivoProximo(chamada.justificativa);
+        }
+      }
+    }
+  }
 
   async function carregarPerfis() {
     const { data } = await supabase
@@ -192,11 +238,9 @@ export default function HomePage() {
     );
 
     if (existente && existente.tipo_reacao === tipo) {
-      // Remove a reação se clicar na mesma
       setReacoes((prev) => prev.filter((r) => r.id !== existente.id));
       await supabase.from('treinos_reacoes').delete().eq('id', existente.id);
     } else {
-      // Insere ou atualiza a reação
       const { data } = await supabase
         .from('treinos_reacoes')
         .upsert(
@@ -218,36 +262,44 @@ export default function HomePage() {
       }
     }
   }
-async function responderProximoEvento(novoStatus: 'confirmado' | 'ausente') {
-    if (!userId || !proximoEvento) return;
-    setSalvandoRsvp(true);
 
-    const { error } = await supabase
-      .from('presencas')
-      .upsert(
-        {
-          evento_id: proximoEvento.id,
-          atleta_id: userId,
-          status: novoStatus,
-        },
-        { onConflict: 'evento_id,atleta_id' }
-      );
+  async function salvarJustificativaProximoEvento(e: React.FormEvent) {
+    e.preventDefault();
+    if (!userId || !proximoEvento) return;
+    if (!alunoId) {
+      setErro('Peça ao treinador para vincular seu cadastro em Turmas.');
+      return;
+    }
+
+    setSalvandoRsvp(true);
+    setErro('');
+
+    const { error } = await supabase.from('chamadas_treino').upsert(
+      {
+        evento_id: proximoEvento.id,
+        aluno_id: alunoId,
+        status: 'justificado',
+        origem: 'atleta',
+        validado_professor: true,
+        is_tardio: false,
+        justificativa: motivoProximo.trim() || null,
+        atualizado_em: new Date().toISOString(),
+      },
+      { onConflict: 'evento_id,aluno_id' }
+    );
 
     if (error) {
-      setErro('Erro ao confirmar presença: ' + error.message);
+      setErro('Erro ao registrar justificativa: ' + error.message);
     } else {
-      setStatusRsvp(novoStatus);
-      setAviso(
-        novoStatus === 'confirmado'
-          ? `Presença confirmada em: ${proximoEvento.titulo}!`
-          : `Ausência registrada em: ${proximoEvento.titulo}.`
-      );
+      setStatusChamadaProximo('justificado');
+      setJustificandoProximo(false);
+      setAviso('Justificativa de ausência registrada!');
       setTimeout(() => setAviso(''), 3500);
-      await carregarProgressoERanking(userId);
     }
     setSalvandoRsvp(false);
   }
-async function salvarTreinoExtra(e: React.FormEvent) {
+
+  async function salvarTreinoExtra(e: React.FormEvent) {
     e.preventDefault();
     if (!userId) return;
     setSalvando(true);
@@ -268,6 +320,7 @@ async function salvarTreinoExtra(e: React.FormEvent) {
       setErro('Erro ao registrar treino: ' + error.message);
     } else {
       setObservacoes('');
+      setModalTreinoAberto(false);
       setAviso('Treino publicado no mural do elenco! Seu ranking foi atualizado.');
       setTimeout(() => setAviso(''), 4000);
       await Promise.all([
@@ -277,7 +330,8 @@ async function salvarTreinoExtra(e: React.FormEvent) {
     }
     setSalvando(false);
   }
-async function excluirTreinoExtra(treinoId: string) {
+
+  async function excluirTreinoExtra(treinoId: string) {
     if (!userId || !confirm('Deseja apagar este treino do mural?')) return;
     const { error } = await supabase
       .from('treinos_extras')
@@ -295,14 +349,31 @@ async function excluirTreinoExtra(treinoId: string) {
       ]);
     }
   }
+
   async function sair() {
     await supabase.auth.signOut();
     router.push('/login');
   }
 
   if (carregando) {
-    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando painel...</div>;
+    return (
+      <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] p-6">
+        Carregando painel...
+      </div>
+    );
   }
+
+  const primeiroNome = nome.split(' ')[0];
+  const iniciais = nome
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('');
+
+  const mesAtualLabel = new Date().toLocaleDateString('pt-BR', { month: 'long' });
+  const mesCapitalizado =
+    mesAtualLabel.charAt(0).toUpperCase() + mesAtualLabel.slice(1);
 
   const percentualMeta = Math.min(
     100,
@@ -311,272 +382,206 @@ async function excluirTreinoExtra(treinoId: string) {
 
   const conquistas = [
     {
-      icone: '🏉',
       titulo: 'Presença de Campo',
-      desc: '4+ treinos de rugby no mês',
-      ativa: progresso.treinos_campo >= 4,
+      atual: progresso.treinos_campo,
+      meta: 4,
+      sufixo: 'treinos de rugby',
     },
     {
-      icone: '💪',
       titulo: 'Tanque de Guerra',
-      desc: '6+ treinos extras no mês',
-      ativa: progresso.treinos_extras >= 6,
+      atual: progresso.treinos_extras,
+      meta: 6,
+      sufixo: 'treinos extras',
     },
     {
-      icone: '🏆',
       titulo: 'Em Campo pelo Manto',
-      desc: '1+ jogo oficial no mês',
-      ativa: progresso.jogos >= 1,
-    },
-    {
-      icone: '🔥',
-      titulo: 'Meta Batida',
-      desc: `${metaMensal}+ atividades no mês`,
-      ativa: progresso.total_atividades >= metaMensal,
+      atual: progresso.jogos,
+      meta: 1,
+      sufixo: 'jogo oficial',
     },
   ];
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
-      <div className="max-w-3xl mx-auto space-y-6">
-        {/* Cabeçalho e Menu */}
-        <header className="space-y-3 border-b border-zinc-800 pb-4">
-          <div>
-            <h1 className="text-2xl font-bold text-emerald-400">Olá, {nome}</h1>
-            <p className="text-xs text-zinc-400">Joaca Rugby Clube</p>
+    <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] pb-24">
+      {/* CABEÇALHO SUPERIOR ESCURO DO CLUBE */}
+      <header className="bg-[#061F33] text-white px-4 py-3.5 shadow-sm sticky top-0 z-30">
+        <div className="max-w-2xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <EscudoJoaca className="w-8 h-9 shrink-0" />
+            <div>
+              <p className="text-sm font-extrabold tracking-wide leading-none uppercase">
+                JOACA RUGBY CLUBE
+              </p>
+              <p className="text-[11px] text-[#93CEEB] mt-0.5">
+                Florianópolis • SC
+              </p>
+            </div>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/calendario"
-              className="text-xs sm:text-sm bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-1.5 rounded-lg transition"
-            >
-              📅 Calendário
-            </Link>
-            <Link
-              href="/ranking"
-              className="text-xs sm:text-sm bg-amber-600 font-semibold px-3 py-1.5 rounded-lg transition"
-            >
-              🏆 Ranking
-            </Link>
-            <Link
-              href="/lesoes"
-              className="text-xs sm:text-sm bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-1.5 rounded-lg transition"
-            >
-              🩹 Lesões
-            </Link>
+          <div className="flex items-center gap-2">
             <Link
               href="/meu-perfil"
-              className="text-xs sm:text-sm bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-1.5 rounded-lg transition"
+              title="Meu Perfil e Dados"
+              className="w-9 h-9 rounded-full border border-white/30 bg-[#0B3554] flex items-center justify-center text-xs font-bold text-white hover:border-amber-400 transition"
             >
-              🏋️ Meus PRs
+              {iniciais || 'JR'}
             </Link>
-
-            {isStaff && (
-              <>
-                <Link
-                  href="/turmas"
-                  className="text-xs sm:text-sm bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-1.5 rounded-lg transition"
-                >
-                  📋 Turmas
-                </Link>
-                <Link
-                  href="/escalacao"
-                  className="text-xs sm:text-sm bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-1.5 rounded-lg transition"
-                >
-                  🏉 Escalação
-                </Link>
-                <Link
-                  href="/painel"
-                  className="text-xs sm:text-sm bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-1.5 rounded-lg transition"
-                >
-                  🩺 Painel Técnico
-                </Link>
-                <Link
-                  href="/relatorios"
-                  className="text-xs sm:text-sm bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-1.5 rounded-lg transition"
-                >
-                  📊 Relatórios
-                </Link>
-              </>
-            )}
-
             <button
               onClick={sair}
-              className="text-xs text-zinc-400 hover:text-white px-2.5 py-1.5 ml-auto"
+              className="text-[11px] text-zinc-300 hover:text-white px-2 py-1"
             >
               Sair
             </button>
-          </nav>
-        </header>
+          </div>
+        </div>
+      </header>
+
+      {/* CONTEÚDO PRINCIPAL EM FUNDO CLARO */}
+      <main className="max-w-2xl mx-auto px-4 pt-5 space-y-4">
+        {/* Saudação */}
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#0A253A] tracking-tight">
+            Olá, {primeiroNome}
+          </h1>
+        </div>
+
+        {/* Menu rápido da Comissão Técnica (aparece apenas para staff) */}
+        {isStaff && (
+          <div className="flex flex-wrap gap-2 bg-white border border-slate-200/80 rounded-2xl p-3 shadow-sm">
+            <span className="text-[11px] font-bold uppercase text-slate-400 w-full">
+              Acesso Comissão Técnica
+            </span>
+            <Link
+              href="/turmas"
+              className="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-[#0A253A] px-3 py-1.5 rounded-lg transition"
+            >
+              📋 Turmas & Chamada
+            </Link>
+            <Link
+              href="/escalacao"
+              className="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-[#0A253A] px-3 py-1.5 rounded-lg transition"
+            >
+              🏉 Escalação & Viagem
+            </Link>
+            <Link
+              href="/painel"
+              className="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-[#0A253A] px-3 py-1.5 rounded-lg transition"
+            >
+              🩺 Painel Técnico
+            </Link>
+            <Link
+              href="/relatorios"
+              className="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-[#0A253A] px-3 py-1.5 rounded-lg transition"
+            >
+              📊 Relatórios
+            </Link>
+          </div>
+        )}
 
         {erro && (
-          <p className="text-sm text-red-400 bg-red-950/50 border border-red-800 rounded-lg p-3">
+          <p className="text-xs text-red-700 bg-red-100 border border-red-300 rounded-xl p-3 font-medium">
             {erro}
           </p>
         )}
         {aviso && (
-          <p className="text-sm text-emerald-300 bg-emerald-950/50 border border-emerald-800 rounded-lg p-3">
+          <p className="text-xs text-emerald-800 bg-emerald-100 border border-emerald-300 rounded-xl p-3 font-medium">
             {aviso}
           </p>
         )}
-{/* CARD DO PRÓXIMO EVENTO & RSVP EM 1 TOQUE */}
+
+        {/* CARD 1: PRÓXIMO TREINO / EVENTO */}
         {proximoEvento && (
-          <section className="bg-gradient-to-r from-[#011c2e] to-[#063856] border border-[#0B5A86] rounded-2xl p-4 sm:p-5 shadow-lg">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                    {proximoEvento.tipo === 'jogo' ? '🏆 Próximo Jogo' : '🏉 Próximo Treino'}
-                  </span>
-                  <span className="text-xs font-semibold text-[#93CEEB]">
-                    {new Date(proximoEvento.data_evento + 'T12:00:00').toLocaleDateString('pt-BR', {
-                      weekday: 'short',
-                      day: '2-digit',
-                      month: '2-digit',
-                    })}
-                    {proximoEvento.horario ? ` • ${proximoEvento.horario.slice(0, 5)}` : ''}
-                  </span>
-                </div>
-
-                <h2 className="text-base sm:text-lg font-bold text-white leading-snug">
-                  {proximoEvento.titulo}
-                </h2>
-
-                {proximoEvento.local && (
-                  <p className="text-xs text-zinc-300">📍 {proximoEvento.local}</p>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  disabled={salvandoRsvp}
-                  onClick={() => responderProximoEvento('confirmado')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                    statusRsvp === 'confirmado' || statusRsvp === 'presente'
-                      ? 'bg-emerald-500 text-zinc-950 shadow-md ring-2 ring-emerald-300'
-                      : 'bg-zinc-900/80 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'
-                  }`}
-                >
-                  ✓ {statusRsvp === 'confirmado' || statusRsvp === 'presente' ? 'Confirmado' : 'Eu Vou'}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={salvandoRsvp}
-                  onClick={() => responderProximoEvento('ausente')}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                    statusRsvp === 'ausente'
-                      ? 'bg-red-500 text-white shadow-md ring-2 ring-red-300'
-                      : 'bg-zinc-900/80 hover:bg-red-600/30 text-zinc-300 border border-zinc-700'
-                  }`}
-                >
-                  ✕ {statusRsvp === 'ausente' ? 'Ausente' : 'Não Vou'}
-                </button>
-              </div>
+          <section className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 space-y-3">
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                {proximoEvento.tipo === 'jogo' ? 'Próximo jogo' : 'Próximo treino'}
+              </p>
+              <h2 className="text-lg font-extrabold text-[#0A253A] mt-0.5">
+                {proximoEvento.titulo}
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                {new Date(proximoEvento.data_hora).toLocaleDateString('pt-BR', {
+                  weekday: 'short',
+                  day: '2-digit',
+                  month: '2-digit',
+                })}
+                {', '}
+                {new Date(proximoEvento.data_hora).toLocaleTimeString('pt-BR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+                {proximoEvento.local ? ` • ${proximoEvento.local}` : ''}
+              </p>
             </div>
+
+            {statusChamadaProximo === 'justificado' && !justificandoProximo && (
+              <p className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
+                📝 Ausência justificada{motivoProximo ? `: ${motivoProximo}` : ''}
+              </p>
+            )}
+
+            <div>
+              <button
+                type="button"
+                onClick={() => setJustificandoProximo(!justificandoProximo)}
+                className="text-xs font-bold text-[#0A253A] bg-white hover:bg-slate-50 border border-slate-300 px-4 py-2 rounded-lg transition"
+              >
+                {statusChamadaProximo === 'justificado'
+                  ? 'Editar justificativa'
+                  : 'Justificar ausência'}
+              </button>
+            </div>
+
+            {justificandoProximo && (
+              <form
+                onSubmit={salvarJustificativaProximoEvento}
+                className="pt-2 flex gap-2"
+              >
+                <input
+                  type="text"
+                  required
+                  value={motivoProximo}
+                  onChange={(e) => setMotivoProximo(e.target.value)}
+                  placeholder="Motivo (trabalho, aula, fisioterapia...)"
+                  className="flex-1 rounded-lg bg-slate-50 border border-slate-300 px-3 py-2 text-xs text-[#0A253A]"
+                />
+                <button
+                  type="submit"
+                  disabled={salvandoRsvp}
+                  className="bg-[#061F33] hover:bg-[#0B3554] text-white text-xs font-bold px-3.5 py-2 rounded-lg"
+                >
+                  {salvandoRsvp ? '...' : 'Enviar'}
+                </button>
+              </form>
+            )}
           </section>
         )}
-        {/* SEÇÃO GAMIFICADA: MEU PROGRESSO NO MÊS (ESTILO GYMRATS) */}
-        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-bold text-white">Meu Progresso no Mês</h2>
-              <p className="text-xs text-zinc-400">
-                Soma de treinos de rugby confirmados, treinos extras e jogos
-              </p>
-            </div>
 
-            {posicaoRanking !== null && (
-              <Link
-                href="/ranking"
-                className="text-xs font-bold px-3 py-1.5 rounded-full bg-amber-600 hover:bg-amber-500 transition"
-              >
-                🏆 #{posicaoRanking} de {totalAtletasRanking} no Elenco
-              </Link>
-            )}
-          </div>
+        {/* BOTÃO PRINCIPAL LARANJA: + REGISTRAR TREINO */}
+        <button
+          type="button"
+          onClick={() => setModalTreinoAberto(!modalTreinoAberto)}
+          className="w-full bg-[#F59E0B] hover:bg-[#D97706] active:scale-[0.99] text-[#0A253A] font-extrabold text-sm py-3.5 rounded-2xl shadow-sm transition flex items-center justify-center gap-1.5"
+        >
+          <span>{modalTreinoAberto ? '✕ Fechar formulário' : '+ Registrar treino'}</span>
+        </button>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-zinc-800/60 border border-zinc-700/60 rounded-xl p-3 text-center">
-              <p className="text-[11px] text-zinc-400 uppercase font-semibold">🏉 Treinos Rugby</p>
-              <p className="text-2xl font-bold text-emerald-400 mt-1">
-                {progresso.treinos_campo}
-              </p>
-            </div>
+        {/* FORMULÁRIO EXPANSÍVEL: REGISTRAR TREINO EXTRA */}
+        {modalTreinoAberto && (
+          <section className="bg-white rounded-2xl p-5 shadow-md border border-amber-300 space-y-4">
+            <h2 className="text-sm font-extrabold text-[#0A253A]">
+              Registrar Treino Extra / Academia
+            </h2>
 
-            <div className="bg-zinc-800/60 border border-zinc-700/60 rounded-xl p-3 text-center">
-              <p className="text-[11px] text-zinc-400 uppercase font-semibold">💪 Treinos Extras</p>
-              <p className="text-2xl font-bold text-white mt-1">
-                {progresso.treinos_extras}
-              </p>
-            </div>
-
-            <div className="bg-zinc-800/60 border border-zinc-700/60 rounded-xl p-3 text-center">
-              <p className="text-[11px] text-zinc-400 uppercase font-semibold">🏆 Jogos</p>
-              <p className="text-2xl font-bold text-amber-400 mt-1">
-                {progresso.jogos}
-              </p>
-            </div>
-
-            <div className="bg-zinc-800/60 border border-zinc-700/60 rounded-xl p-3 text-center">
-              <p className="text-[11px] text-zinc-400 uppercase font-semibold">🔥 Total Geral</p>
-              <p className="text-2xl font-bold text-emerald-300 mt-1">
-                {progresso.total_atividades}
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs">
-              <span className="text-zinc-300 font-medium">
-                Meta Mensal de Consistência ({progresso.total_atividades}/{metaMensal} atividades)
-              </span>
-              <span className="font-bold text-emerald-400">{percentualMeta}%</span>
-            </div>
-            <div className="w-full h-3 bg-zinc-800 rounded-full overflow-hidden border border-zinc-700/60">
-              <div
-                className="h-full bg-amber-600 transition-all duration-500"
-                style={{ width: `${percentualMeta}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-            {conquistas.map((c) => (
-              <div
-                key={c.titulo}
-                className={`rounded-xl p-2.5 border text-left transition ${
-                  c.ativa
-                    ? 'bg-emerald-600/20 border-emerald-500/50 opacity-100'
-                    : 'bg-zinc-950/40 border-zinc-800 opacity-45'
-                }`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <span className="text-base">{c.icone}</span>
-                  <span className="text-[11px] font-bold text-white leading-tight">
-                    {c.titulo}
-                  </span>
-                </div>
-                <p className="text-[10px] text-zinc-400 mt-1">{c.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Formulário: Registrar Treino Extra / Academia */}
-        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-          <h2 className="text-base font-bold">Registrar Treino Extra / Academia</h2>
-
-          <form onSubmit={salvarTreinoExtra} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <form onSubmit={salvarTreinoExtra} className="space-y-4">
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Atividade</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Atividade
+                </label>
                 <select
                   value={modalidade}
                   onChange={(e) => setModalidade(e.target.value)}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-sm text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A]"
                 >
                   <option value="Academia / Musculação">Academia / Musculação</option>
                   <option value="Corrida / Condicionamento">Corrida / Condicionamento</option>
@@ -587,7 +592,9 @@ async function excluirTreinoExtra(treinoId: string) {
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Duração (minutos)</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Duração (minutos)
+                </label>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -595,13 +602,13 @@ async function excluirTreinoExtra(treinoId: string) {
                   value={duracao}
                   onChange={(e) => setDuracao(e.target.value.replace(/\D/g, ''))}
                   placeholder="60"
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-sm text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">
-                  Esforço / PSE: <strong className="text-white">{pse}/10</strong>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Esforço / PSE: <strong className="text-[#0A253A]">{pse}/10</strong>
                 </label>
                 <div className="grid grid-cols-5 gap-1.5">
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((nota) => {
@@ -611,14 +618,14 @@ async function excluirTreinoExtra(treinoId: string) {
                         key={nota}
                         type="button"
                         onClick={() => setPse(nota)}
-                        className={`py-2 rounded-lg text-xs font-bold transition ${
+                        className={`py-2 rounded-xl text-xs font-extrabold transition ${
                           ativo
                             ? nota >= 8
-                              ? 'bg-red-500 text-white ring-2 ring-red-300'
+                              ? 'bg-red-500 text-white shadow-sm'
                               : nota >= 5
-                              ? 'bg-amber-500 text-zinc-950 ring-2 ring-amber-200'
-                              : 'bg-emerald-500 text-zinc-950 ring-2 ring-emerald-200'
-                            : 'bg-zinc-800 text-zinc-300 border border-zinc-700 hover:border-zinc-500'
+                              ? 'bg-[#F59E0B] text-[#0A253A] shadow-sm'
+                              : 'bg-emerald-500 text-white shadow-sm'
+                            : 'bg-slate-100 text-slate-700 border border-slate-200 hover:border-slate-400'
                         }`}
                       >
                         {nota}
@@ -627,51 +634,141 @@ async function excluirTreinoExtra(treinoId: string) {
                   })}
                 </div>
               </div>
-            </div>
 
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Observações (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={observacoes}
+                  onChange={(e) => setObservacoes(e.target.value)}
+                  placeholder="Ex: Treino de força inferiores, 5km na Beira-Mar..."
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={salvando}
+                className="w-full bg-[#061F33] hover:bg-[#0B3554] text-white font-bold py-3 rounded-xl text-sm transition"
+              >
+                {salvando ? 'Salvando...' : 'Publicar Treino no Mural'}
+              </button>
+            </form>
+          </section>
+        )}
+
+        {/* CARD 2: PROGRESSO DO MÊS (DEZEMBRO / RANKING) */}
+        <section className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-extrabold text-[#0A253A]">
+              {mesCapitalizado}
+            </h2>
+
+            {posicaoRanking !== null && (
+              <Link
+                href="/ranking"
+                className="text-xs font-bold text-[#0E6BA8] hover:underline"
+              >
+                {posicaoRanking}º de {totalAtletasRanking} no elenco ›
+              </Link>
+            )}
+          </div>
+
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-4xl font-extrabold text-[#0A253A] leading-none">
+              {progresso.total_atividades}
+            </span>
+            <span className="text-xs font-medium text-slate-500">
+              de {metaMensal} atividades
+            </span>
+          </div>
+
+          {/* Barra de progresso laranja */}
+          <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#F59E0B] rounded-full transition-all duration-500"
+              style={{ width: `${percentualMeta}%` }}
+            />
+          </div>
+
+          {/* 3 colunas divididas: Rugby | Extras | Jogos */}
+          <div className="grid grid-cols-3 divide-x divide-slate-200 pt-1 text-center">
             <div>
-              <label className="block text-xs text-zinc-400 mb-1">Observações (opcional)</label>
-              <input
-                type="text"
-                value={observacoes}
-                onChange={(e) => setObservacoes(e.target.value)}
-                placeholder="Ex: Treino de força inferiores, 5km na Beira-Mar..."
-                className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-sm text-white"
-              />
+              <p className="text-lg font-extrabold text-[#0A253A]">
+                {progresso.treinos_campo}
+              </p>
+              <p className="text-[11px] font-medium text-slate-500">Rugby</p>
             </div>
-
-            <button
-              type="submit"
-              disabled={salvando}
-              className="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2.5 rounded-lg text-sm transition"
-            >
-              {salvando ? 'Salvando...' : 'Publicar Treino no Mural'}
-            </button>
-          </form>
+            <div>
+              <p className="text-lg font-extrabold text-[#0A253A]">
+                {progresso.treinos_extras}
+              </p>
+              <p className="text-[11px] font-medium text-slate-500">Extras</p>
+            </div>
+            <div>
+              <p className="text-lg font-extrabold text-[#0A253A]">
+                {progresso.jogos}
+              </p>
+              <p className="text-[11px] font-medium text-slate-500">Jogos</p>
+            </div>
+          </div>
         </section>
 
-        {/* FEED SOCIAL DO ELENCO & HIGH-FIVES (ESTILO GYMRATS) */}
-        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+        {/* CARD 3: CONQUISTAS DO MÊS */}
+        <section className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 space-y-4">
+          <h2 className="text-sm font-extrabold text-[#0A253A]">
+            Conquistas do mês
+          </h2>
+
+          <div className="space-y-3.5">
+            {conquistas.map((c) => {
+              const pct = Math.min(100, Math.round((c.atual / c.meta) * 100));
+              return (
+                <div key={c.titulo} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-[#0A253A]">{c.titulo}</span>
+                    <span className="text-slate-500 font-medium">
+                      {c.atual}/{c.meta} {c.sufixo}
+                    </span>
+                  </div>
+                  <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        pct >= 100 ? 'bg-emerald-500' : 'bg-[#F59E0B]'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* CARD 4: MURAL DO ELENCO & HIGH-FIVES */}
+        <section className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-white">
+              <h2 className="text-sm font-extrabold text-[#0A253A]">
                 🔥 Mural do Elenco & High-Fives
               </h2>
-              <p className="text-xs text-zinc-400">
-                Acompanhe os treinos extras do time e mande incentivo aos companheiros
+              <p className="text-[11px] text-slate-500">
+                Acompanhe os treinos do time e mande incentivo
               </p>
             </div>
             <Link
               href="/ranking"
-              className="text-xs text-amber-400 hover:underline font-semibold"
+              className="text-xs font-bold text-[#0E6BA8] hover:underline shrink-0"
             >
-              Ver Ranking →
+              Ver Ranking ›
             </Link>
           </div>
 
           {feedTreinos.length === 0 ? (
-            <p className="text-xs text-zinc-400">
-              Nenhum treino publicado no mural ainda. Seja o primeiro a registrar!
+            <p className="text-xs text-slate-500">
+              Nenhum treino publicado no mural ainda.
             </p>
           ) : (
             <div className="space-y-3">
@@ -687,37 +784,43 @@ async function excluirTreinoExtra(treinoId: string) {
                 return (
                   <div
                     key={t.id}
-                    className={`rounded-xl p-4 border space-y-2.5 ${
+                    className={`rounded-xl p-3.5 border space-y-2.5 ${
                       isMeu
-                        ? 'bg-emerald-950/20 border-emerald-500/30'
-                        : 'bg-zinc-800/40 border-zinc-700/60'
+                        ? 'bg-amber-50/50 border-amber-200'
+                        : 'bg-slate-50 border-slate-200/80'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-sm font-bold text-white">
+                          <span className="text-xs font-extrabold text-[#0A253A]">
                             {autor?.nome_completo || 'Atleta Joaca'}
                           </span>
                           {autor?.posicao && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 font-medium">
                               {autor.posicao}
                             </span>
                           )}
-                          <span className="text-[11px] text-zinc-400">• {dataFormatada}</span>
+                          <span className="text-[11px] text-slate-400">
+                            • {dataFormatada}
+                          </span>
                         </div>
-                        <p className="text-xs font-semibold text-emerald-400 mt-1">
+                        <p className="text-xs font-bold text-[#0E6BA8] mt-1">
                           {t.modalidade}
                         </p>
                         {t.observacoes && (
-                          <p className="text-xs text-zinc-300 mt-1">"{t.observacoes}"</p>
+                          <p className="text-xs text-slate-600 mt-1">
+                            "{t.observacoes}"
+                          </p>
                         )}
                       </div>
 
                       <div className="text-right shrink-0 flex flex-col items-end gap-1">
                         <div>
-                          <p className="text-sm font-bold text-white">{t.duracao_minutos} min</p>
-                          <p className="text-[11px] text-zinc-400">
+                          <p className="text-xs font-extrabold text-[#0A253A]">
+                            {t.duracao_minutos} min
+                          </p>
+                          <p className="text-[10px] text-slate-500">
                             PSE {t.pse} • {t.carga_interna ?? t.duracao_minutos * t.pse} UA
                           </p>
                         </div>
@@ -725,8 +828,7 @@ async function excluirTreinoExtra(treinoId: string) {
                           <button
                             type="button"
                             onClick={() => excluirTreinoExtra(t.id)}
-                            title="Apagar treino"
-                            className="text-[11px] text-zinc-500 hover:text-red-400 transition"
+                            className="text-[10px] text-slate-400 hover:text-red-600 transition"
                           >
                             ✕ Apagar
                           </button>
@@ -734,8 +836,8 @@ async function excluirTreinoExtra(treinoId: string) {
                       </div>
                     </div>
 
-                    {/* Barra de High-Fives / Reações */}
-                    <div className="pt-2 border-t border-zinc-700/50 flex flex-wrap items-center gap-2">
+                    {/* Botões de High-Five */}
+                    <div className="pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-1.5">
                       {REACOES_OPCOES.map((op) => {
                         const qtd = reacoesDoTreino.filter(
                           (r) => r.tipo_reacao === op.tipo
@@ -747,16 +849,16 @@ async function excluirTreinoExtra(treinoId: string) {
                             key={op.tipo}
                             type="button"
                             onClick={() => alternarReacao(t.id, op.tipo)}
-                            className={`text-xs px-2.5 py-1 rounded-full border flex items-center gap-1 transition ${
+                            className={`text-[11px] px-2.5 py-1 rounded-full border flex items-center gap-1 transition ${
                               ativo
-                                ? 'bg-amber-600 border-amber-500 font-bold text-white'
-                                : 'bg-zinc-900/70 border-zinc-700 text-zinc-300 hover:border-amber-500/60'
+                                ? 'bg-[#F59E0B] border-amber-500 font-bold text-[#0A253A]'
+                                : 'bg-white border-slate-200 text-slate-700 hover:border-amber-400'
                             }`}
                           >
                             <span>{op.icone}</span>
                             <span>{op.label}</span>
                             {qtd > 0 && (
-                              <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-black/30 text-[10px]">
+                              <span className="ml-0.5 px-1.5 rounded-full bg-black/10 text-[10px] font-bold">
                                 {qtd}
                               </span>
                             )}
@@ -770,7 +872,52 @@ async function excluirTreinoExtra(treinoId: string) {
             </div>
           )}
         </section>
-      </div>
+      </main>
+
+      {/* BARRA DE NAVEGAÇÃO INFERIOR FIXA (ESTILO APP MOBILE) */}
+      <nav className="fixed bottom-0 inset-x-0 bg-[#061F33] text-white border-t border-white/10 z-40">
+        <div className="max-w-2xl mx-auto grid grid-cols-5 py-2 text-center">
+          <Link
+            href="/"
+            className="flex flex-col items-center justify-center gap-0.5 text-white"
+          >
+            <span className="text-base leading-none">🏠</span>
+            <span className="text-[10px] font-bold">Início</span>
+          </Link>
+
+          <Link
+            href="/calendario"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📅</span>
+            <span className="text-[10px] font-medium">Calendário</span>
+          </Link>
+
+          <Link
+            href="/ranking"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📊</span>
+            <span className="text-[10px] font-medium">Ranking</span>
+          </Link>
+
+          <Link
+            href="/meu-perfil"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏋️</span>
+            <span className="text-[10px] font-medium">PRs</span>
+          </Link>
+
+          <Link
+            href="/lesoes"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🩹</span>
+            <span className="text-[10px] font-medium">Lesões</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }
