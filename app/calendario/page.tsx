@@ -60,10 +60,7 @@ export default function CalendarioPage() {
   const [aviso, setAviso] = useState('');
 
   // Estados do Calendário Mensal Visual
-  const [mesVisualizacao, setMesVisualizacao] = useState<Date>(() => {
-    const hoje = new Date();
-    return new Date(hoje.getFullYear(), hoje.getMonth(), 1);
-  });
+  const [mesVisualizacao, setMesVisualizacao] = useState<Date | null>(null);
   const [diaSelecionadoIso, setDiaSelecionadoIso] = useState<string | null>(null);
 
   // Formulário Individual (Jogo / Evento)
@@ -100,7 +97,10 @@ export default function CalendarioPage() {
   const isStaff = ['treinador', 'fisioterapeuta', 'admin'].includes(role);
 
   useEffect(() => {
-    setLoteMes(new Date().toISOString().slice(0, 7));
+    const agora = new Date();
+    setLoteMes(agora.toISOString().slice(0, 7));
+    setMesVisualizacao(new Date(agora.getFullYear(), agora.getMonth(), 1));
+
     async function inicializar() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
@@ -468,7 +468,7 @@ export default function CalendarioPage() {
     return `${ano}-${mes}-${dia}`;
   }
 
-  if (carregando) {
+  if (carregando || !mesVisualizacao) {
     return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando calendário...</div>;
   }
 
