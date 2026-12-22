@@ -136,13 +136,28 @@ export default function LoginPage() {
         </form>
 
         <button
+          type="button"
           onClick={() => {
             setIsSignUp(!isSignUp);
             setErro('');
           }}
-          className="w-full text-center text-sm text-zinc-400 hover:text-white mt-4"
+          className="w-full text-center text-sm text-zinc-400 mt-4 cursor-pointer group"
         >
-          {isSignUp ? 'Já tem conta? Faça login' : 'Primeiro acesso? Cadastre-se aqui'}
+          {isSignUp ? (
+            <>
+              Já tem conta?{' '}
+              <span className="font-semibold text-emerald-400 underline-offset-4 group-hover:underline group-hover:text-emerald-300 transition">
+                Faça login
+              </span>
+            </>
+          ) : (
+            <>
+              Primeiro acesso?{' '}
+              <span className="font-semibold text-emerald-400 underline-offset-4 group-hover:underline group-hover:text-emerald-300 transition">
+                Cadastre-se aqui
+              </span>
+            </>
+          )}
         </button>
       </div>
     </div>
