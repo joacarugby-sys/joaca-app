@@ -65,7 +65,7 @@ export default function LoginPage() {
         <EscudoJoaca className="w-16 h-18 mx-auto mb-2" />
         <h1 className="text-2xl font-bold text-center text-emerald-400">Joaca Rugby Clube</h1>
         <p className="text-sm text-zinc-400 text-center mt-1 mb-6">
-          Portal do Atleta & Comissão Técnica — PIE Alto Rendimento
+          Portal do Atleta & Comissão Técnica
         </p>
 
         <form onSubmit={handleAuth} className="space-y-4">
