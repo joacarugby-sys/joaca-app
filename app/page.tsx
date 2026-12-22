@@ -76,7 +76,7 @@ export default function HomePage() {
   const [salvandoRsvp, setSalvandoRsvp] = useState(false);
   // Formulário de treino extra
   const [modalidade, setModalidade] = useState('Academia / Musculação');
-  const [duracao, setDuracao] = useState(60);
+  const [duracao, setDuracao] = useState('60');
   const [pse, setPse] = useState(7);
   const [observacoes, setObservacoes] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -259,7 +259,7 @@ async function salvarTreinoExtra(e: React.FormEvent) {
       atleta_id: userId,
       data_treino: hojeLocal,
       modalidade,
-      duracao_minutos: Number(duracao),
+      duracao_minutos: Number(duracao) || 60,
       pse: Number(pse),
       observacoes: observacoes.trim() || null,
     });
@@ -589,12 +589,12 @@ async function excluirTreinoExtra(treinoId: string) {
               <div>
                 <label className="block text-xs text-zinc-400 mb-1">Duração (minutos)</label>
                 <input
-                  type="number"
-                  min={5}
-                  max={300}
+                  type="text"
+                  inputMode="numeric"
                   required
                   value={duracao}
-                  onChange={(e) => setDuracao(Number(e.target.value))}
+                  onChange={(e) => setDuracao(e.target.value.replace(/\D/g, ''))}
+                  placeholder="60"
                   className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-sm text-white"
                 />
               </div>
