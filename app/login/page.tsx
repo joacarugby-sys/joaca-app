@@ -60,106 +60,134 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-zinc-950 text-white p-4">
-      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl">
-        <EscudoJoaca className="w-16 h-18 mx-auto mb-2" />
-        <h1 className="text-2xl font-bold text-center text-emerald-400">Joaca Rugby Clube</h1>
-        <p className="text-sm text-zinc-400 text-center mt-1 mb-6">
-          Portal do Atleta & Comissão Técnica
-        </p>
-
-        <form onSubmit={handleAuth} className="space-y-4">
-          {isSignUp && (
-            <>
-              <div>
-                <label className="block text-sm text-zinc-300 mb-1">Nome Completo</label>
-                <input
-                  type="text"
-                  required
-                  value={nome}
-                  onChange={(e) => setNome(e.target.value)}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
-                  placeholder="Ex: Lherguino Tubarão"
-                />
-              </div>
-              <div>
-                <label className="block text-sm text-zinc-300 mb-1">Posição em campo</label>
-                <input
-                  type="text"
-                  value={posicao}
-                  onChange={(e) => setPosicao(e.target.value)}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
-                  placeholder="Ex: Scrum Half, Pilar, Abertura..."
-                />
-              </div>
-            </>
-          )}
-
+    <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] flex flex-col">
+      {/* CABEÇALHO SUPERIOR ESCURO DO CLUBE */}
+      <header className="bg-[#061F33] text-white px-4 py-3.5 shadow-sm">
+        <div className="max-w-md mx-auto flex items-center justify-center gap-2.5">
+          <EscudoJoaca className="w-8 h-9 shrink-0" />
           <div>
-            <label className="block text-sm text-zinc-300 mb-1">E-mail</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
-              placeholder="seuemail@exemplo.com"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm text-zinc-300 mb-1">Senha</label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white"
-              placeholder="Mínimo 6 caracteres"
-            />
-          </div>
-
-          {erro && (
-            <p className="text-red-400 text-sm bg-red-950/50 border border-red-800 rounded-lg p-2.5">
-              {erro}
+            <p className="text-sm font-extrabold tracking-wide leading-none uppercase">
+              JOACA RUGBY CLUBE
             </p>
-          )}
+            <p className="text-[11px] text-[#93CEEB] mt-0.5">
+              Florianópolis • SC
+            </p>
+          </div>
+        </div>
+      </header>
+
+      {/* CARD CENTRAL DE LOGIN / CADASTRO */}
+      <main className="flex-1 flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
+          <EscudoJoaca className="w-16 h-18 mx-auto mb-3" />
+          <h1 className="text-2xl font-extrabold text-center text-[#0A253A]">
+            Joaca Rugby Clube
+          </h1>
+          <p className="text-xs text-slate-500 text-center mt-1 mb-6">
+            Portal do Atleta & Comissão Técnica
+          </p>
+
+          <form onSubmit={handleAuth} className="space-y-4">
+            {isSignUp && (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Nome Completo
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A] focus:outline-none focus:border-[#061F33]"
+                    placeholder="Ex: Lherguino Tubarão"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Posição em campo
+                  </label>
+                  <input
+                    type="text"
+                    value={posicao}
+                    onChange={(e) => setPosicao(e.target.value)}
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A] focus:outline-none focus:border-[#061F33]"
+                    placeholder="Ex: Scrum Half, Pilar, Abertura..."
+                  />
+                </div>
+              </>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                E-mail
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A] focus:outline-none focus:border-[#061F33]"
+                placeholder="seuemail@exemplo.com"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Senha
+              </label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A] focus:outline-none focus:border-[#061F33]"
+                placeholder="Mínimo 6 caracteres"
+              />
+            </div>
+
+            {erro && (
+              <p className="text-red-700 text-xs font-medium bg-red-100 border border-red-300 rounded-xl p-3">
+                {erro}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-[#F59E0B] hover:bg-[#D97706] active:scale-[0.99] text-[#0A253A] font-extrabold text-sm py-3 rounded-xl shadow-sm transition cursor-pointer"
+            >
+              {loading ? 'Aguarde...' : isSignUp ? 'Criar Conta de Atleta' : 'Entrar'}
+            </button>
+          </form>
 
           <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-lg transition"
+            type="button"
+            onClick={() => {
+              setIsSignUp(!isSignUp);
+              setErro('');
+            }}
+            className="w-full text-center text-xs text-slate-500 mt-5 cursor-pointer group"
           >
-            {loading ? 'Aguarde...' : isSignUp ? 'Criar Conta de Atleta' : 'Entrar'}
+            {isSignUp ? (
+              <>
+                Já tem conta?{' '}
+                <span className="font-extrabold text-[#0E6BA8] underline-offset-4 group-hover:underline transition">
+                  Faça login
+                </span>
+              </>
+            ) : (
+              <>
+                Primeiro acesso?{' '}
+                <span className="font-extrabold text-[#0E6BA8] underline-offset-4 group-hover:underline transition">
+                  Cadastre-se aqui
+                </span>
+              </>
+            )}
           </button>
-        </form>
-
-        <button
-          type="button"
-          onClick={() => {
-            setIsSignUp(!isSignUp);
-            setErro('');
-          }}
-          className="w-full text-center text-sm text-zinc-400 mt-4 cursor-pointer group"
-        >
-          {isSignUp ? (
-            <>
-              Já tem conta?{' '}
-              <span className="font-semibold text-emerald-400 underline-offset-4 group-hover:underline group-hover:text-emerald-300 transition">
-                Faça login
-              </span>
-            </>
-          ) : (
-            <>
-              Primeiro acesso?{' '}
-              <span className="font-semibold text-emerald-400 underline-offset-4 group-hover:underline group-hover:text-emerald-300 transition">
-                Cadastre-se aqui
-              </span>
-            </>
-          )}
-        </button>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

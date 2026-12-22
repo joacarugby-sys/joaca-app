@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { EscudoJoaca } from '../../components/EscudoJoaca';
 
 type Turma = {
   id: string;
@@ -218,14 +219,21 @@ export default function RelatoriosPage() {
   }
 
   if (carregando) {
-    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando relatórios...</div>;
+    return (
+      <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] p-6">
+        Carregando relatórios...
+      </div>
+    );
   }
 
   if (!autorizado) {
     return (
-      <div className="min-h-screen bg-zinc-950 text-white flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <h1 className="text-xl font-bold text-red-400">Acesso Restrito</h1>
-        <Link href="/" className="bg-zinc-800 px-4 py-2 rounded-lg text-sm">
+      <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <h1 className="text-xl font-extrabold text-red-700">Acesso Restrito</h1>
+        <Link
+          href="/"
+          className="bg-[#061F33] text-white px-4 py-2 rounded-xl text-sm font-bold"
+        >
           Voltar para Início
         </Link>
       </div>
@@ -241,41 +249,60 @@ export default function RelatoriosPage() {
       : 0;
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8 print:bg-white print:text-black print:p-0">
-      <div className="max-w-5xl mx-auto space-y-6">
-        {/* Cabeçalho de Navegação (Oculto na impressão) */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4 print:hidden">
-          <div>
-            <h1 className="text-xl font-bold text-emerald-400">Relatório Mensal de Frequência</h1>
-            <p className="text-xs text-zinc-400">
-              Prestação de Contas • FESPORTE / PIE & Controle Interno
-            </p>
-          </div>
+    <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] pb-24 print:bg-white print:text-black print:pb-0">
+      {/* CABEÇALHO SUPERIOR ESCURO DO CLUBE */}
+      <header className="bg-[#061F33] text-white px-4 py-3.5 shadow-sm sticky top-0 z-30 print:hidden">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5">
+            <EscudoJoaca className="w-8 h-9 shrink-0" />
+            <div>
+              <p className="text-sm font-extrabold tracking-wide leading-none uppercase">
+                JOACA RUGBY CLUBE
+              </p>
+              <p className="text-[11px] text-[#93CEEB] mt-0.5">
+                Florianópolis • SC
+              </p>
+            </div>
+          </Link>
+
           <div className="flex items-center gap-2">
             <Link
               href="/turmas"
-              className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg transition"
+              className="text-xs bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] font-extrabold px-3 py-1.5 rounded-xl transition"
             >
               📋 Turmas & Chamada
             </Link>
             <Link
               href="/"
-              className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg transition"
+              className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-xl transition"
             >
               ← Início
             </Link>
           </div>
-        </header>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 pt-5 space-y-4 print:max-w-none print:p-0">
+        <div className="print:hidden">
+          <h1 className="text-xl font-extrabold text-[#0A253A]">
+            Relatório Mensal de Frequência
+          </h1>
+          <p className="text-xs text-slate-500">
+            Prestação de Contas • FESPORTE / PIE & Controle Interno
+          </p>
+        </div>
 
         {/* Controles e Filtros (Oculto na impressão) */}
-        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 print:hidden">
+        <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4 print:hidden">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs text-zinc-400 mb-1">Turma / Projeto</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Turma / Projeto
+              </label>
               <select
                 value={turmaId}
                 onChange={(e) => setTurmaId(e.target.value)}
-                className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-sm text-white"
+                className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A] font-medium"
               >
                 {turmas.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -286,12 +313,14 @@ export default function RelatoriosPage() {
             </div>
 
             <div>
-              <label className="block text-xs text-zinc-400 mb-1">Mês de Referência</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Mês de Referência
+              </label>
               <input
                 type="month"
                 value={mesAno}
                 onChange={(e) => setMesAno(e.target.value)}
-                className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-sm text-white"
+                className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A]"
               />
             </div>
 
@@ -300,14 +329,14 @@ export default function RelatoriosPage() {
                 <button
                   onClick={exportarCSV}
                   disabled={treinos.length === 0}
-                  className="flex-1 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 disabled:opacity-40 text-xs font-semibold py-2.5 px-3 rounded-lg transition"
+                  className="flex-1 bg-slate-100 hover:bg-slate-200 text-[#0A253A] border border-slate-200 disabled:opacity-40 text-xs font-bold py-2.5 px-3 rounded-xl transition"
                 >
                   📊 Baixar CSV (Excel)
                 </button>
                 <button
                   onClick={imprimirPDF}
                   disabled={treinos.length === 0}
-                  className="flex-1 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-xs font-semibold py-2.5 px-3 rounded-lg transition"
+                  className="flex-1 bg-[#061F33] hover:bg-[#0B3554] text-white disabled:opacity-40 text-xs font-bold py-2.5 px-3 rounded-xl transition"
                 >
                   🖨️ Gerar PDF (gov.br)
                 </button>
@@ -315,108 +344,120 @@ export default function RelatoriosPage() {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-zinc-400 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
             <input
               type="checkbox"
               checked={incluirNaoConfirmados}
               onChange={(e) => setIncluirNaoConfirmados(e.target.checked)}
-              className="rounded bg-zinc-800 border-zinc-700"
+              className="rounded border-slate-300 accent-emerald-600"
             />
             Incluir treinos ainda não confirmados (apenas para conferência prévia — relatórios oficiais usam somente listas confirmadas)
           </label>
         </section>
 
         {/* FOLHA DO RELATÓRIO (FORMATADA PARA TELA E PDF) */}
-        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 space-y-5 print:bg-white print:border-zinc-300 print:rounded-none print:p-4">
+        <section className="bg-white border border-slate-200/70 rounded-2xl p-6 shadow-sm space-y-5 print:border-zinc-300 print:rounded-none print:shadow-none print:p-4">
           {/* Cabeçalho Institucional do Documento */}
-          <div className="border-b border-zinc-800 print:border-zinc-400 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="border-b border-slate-200 print:border-zinc-400 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-400 print:text-black">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#0E6BA8] print:text-black">
                 Joaca Rugby Clube • CNPJ 12.196.918/0001-37
               </p>
-              <h2 className="text-lg font-bold text-white print:text-black">
+              <h2 className="text-lg font-extrabold text-[#0A253A] print:text-black">
                 Lista Mensal de Frequência — {turmaAtual?.nome || ''}
               </h2>
-              <p className="text-xs text-zinc-400 print:text-zinc-700">
-                Projeto: <strong>{turmaAtual?.projeto_vinculado || 'Atividade Regular do Clube'}</strong> • Local: {turmaAtual?.local_padrao} • Competência: <strong>{mesAno}</strong>
+              <p className="text-xs text-slate-600 print:text-zinc-700">
+                Projeto: <strong className="text-[#0A253A]">{turmaAtual?.projeto_vinculado || 'Atividade Regular do Clube'}</strong> • Local: {turmaAtual?.local_padrao} • Competência: <strong className="text-[#0A253A]">{mesAno}</strong>
               </p>
             </div>
 
-            <div className="text-left sm:text-right text-[11px] text-zinc-400 print:text-zinc-700">
+            <div className="text-left sm:text-right text-[11px] text-slate-500 print:text-zinc-700">
               <p>Gerado em: {dataGeracao}</p>
-              <p>Cód. Verificação: <strong>{codigoVerificacao}</strong></p>
+              <p>
+                Cód. Verificação: <strong className="text-[#0A253A]">{codigoVerificacao}</strong>
+              </p>
             </div>
           </div>
 
           {/* Indicadores Resumidos */}
           <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="bg-zinc-800/60 print:bg-zinc-100 border border-zinc-700/60 print:border-zinc-300 rounded-xl p-3">
-              <p className="text-[11px] text-zinc-400 print:text-zinc-600">Atletas na Turma</p>
-              <p className="text-lg font-bold">{alunos.length}</p>
+            <div className="bg-slate-50 print:bg-zinc-100 border border-slate-200 print:border-zinc-300 rounded-xl p-3">
+              <p className="text-[11px] font-semibold text-slate-500 print:text-zinc-600">
+                Atletas na Turma
+              </p>
+              <p className="text-lg font-extrabold text-[#0A253A]">{alunos.length}</p>
             </div>
-            <div className="bg-zinc-800/60 print:bg-zinc-100 border border-zinc-700/60 print:border-zinc-300 rounded-xl p-3">
-              <p className="text-[11px] text-zinc-400 print:text-zinc-600">Treinos Confirmados</p>
-              <p className="text-lg font-bold">{treinos.length}</p>
+            <div className="bg-slate-50 print:bg-zinc-100 border border-slate-200 print:border-zinc-300 rounded-xl p-3">
+              <p className="text-[11px] font-semibold text-slate-500 print:text-zinc-600">
+                Treinos Confirmados
+              </p>
+              <p className="text-lg font-extrabold text-[#0A253A]">{treinos.length}</p>
             </div>
-            <div className="bg-zinc-800/60 print:bg-zinc-100 border border-zinc-700/60 print:border-zinc-300 rounded-xl p-3">
-              <p className="text-[11px] text-zinc-400 print:text-zinc-600">Frequência Média</p>
-              <p className="text-lg font-bold text-emerald-400 print:text-black">{mediaFrequenciaTurma}%</p>
+            <div className="bg-slate-50 print:bg-zinc-100 border border-slate-200 print:border-zinc-300 rounded-xl p-3">
+              <p className="text-[11px] font-semibold text-slate-500 print:text-zinc-600">
+                Frequência Média
+              </p>
+              <p className="text-lg font-extrabold text-emerald-700 print:text-black">
+                {mediaFrequenciaTurma}%
+              </p>
             </div>
           </div>
 
           {/* Grade Atletas x Datas */}
           {treinos.length === 0 ? (
-            <p className="text-sm text-zinc-400 print:text-zinc-600 text-center py-6">
+            <p className="text-sm text-slate-500 print:text-zinc-600 text-center py-6">
               Nenhum treino confirmado encontrado para esta turma no mês selecionado.
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-xs border-collapse">
                 <thead>
-                  <tr className="border-b border-zinc-700 print:border-zinc-400 text-left">
-                    <th className="py-2 px-2 font-semibold">Atleta</th>
-                    <th className="py-2 px-2 font-semibold">Posição</th>
+                  <tr className="border-b border-slate-300 print:border-zinc-400 text-left bg-slate-50 text-[#0A253A]">
+                    <th className="py-2 px-2 font-extrabold">Atleta</th>
+                    <th className="py-2 px-2 font-extrabold">Posição</th>
                     {treinos.map((t) => (
-                      <th key={t.id} className="py-2 px-1.5 text-center font-semibold">
+                      <th key={t.id} className="py-2 px-1.5 text-center font-extrabold">
                         {new Date(t.data_hora).toLocaleDateString('pt-BR', {
                           day: '2-digit',
                           month: '2-digit',
                         })}
                       </th>
                     ))}
-                    <th className="py-2 px-2 text-center font-semibold">Presenças</th>
-                    <th className="py-2 px-2 text-right font-semibold">% Freq.</th>
+                    <th className="py-2 px-2 text-center font-extrabold">Presenças</th>
+                    <th className="py-2 px-2 text-right font-extrabold">% Freq.</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800 print:divide-zinc-300">
+                <tbody className="divide-y divide-slate-200 print:divide-zinc-300">
                   {alunos.map((aluno) => {
                     const resumo = calcularResumoAluno(aluno.id);
                     return (
                       <tr key={aluno.id}>
-                        <td className="py-2 px-2 font-medium">{aluno.nome_completo}</td>
-                        <td className="py-2 px-2 text-zinc-400 print:text-zinc-700">
+                        <td className="py-2 px-2 font-bold text-[#0A253A]">
+                          {aluno.nome_completo}
+                        </td>
+                        <td className="py-2 px-2 text-slate-500 print:text-zinc-700">
                           {aluno.posicao || '-'}
                         </td>
                         {treinos.map((t) => {
                           const sigla = siglaStatus(aluno.id, t.id);
                           const cor =
                             sigla === 'P'
-                              ? 'text-emerald-400 font-bold print:text-black'
+                              ? 'text-emerald-700 font-extrabold print:text-black'
                               : sigla === 'J'
-                              ? 'text-amber-400 print:text-black'
+                              ? 'text-amber-700 font-bold print:text-black'
                               : sigla === 'F'
-                              ? 'text-red-400 print:text-black'
-                              : 'text-zinc-500';
+                              ? 'text-red-600 font-bold print:text-black'
+                              : 'text-slate-400';
                           return (
                             <td key={t.id} className={`py-2 px-1.5 text-center ${cor}`}>
                               {sigla}
                             </td>
                           );
                         })}
-                        <td className="py-2 px-2 text-center">
+                        <td className="py-2 px-2 text-center font-medium">
                           {resumo.presencas}/{treinos.length}
                         </td>
-                        <td className="py-2 px-2 text-right font-semibold">
+                        <td className="py-2 px-2 text-right font-extrabold text-[#0A253A]">
                           {resumo.percentual}%
                         </td>
                       </tr>
@@ -429,12 +470,12 @@ export default function RelatoriosPage() {
 
           {/* Legenda e Detalhamento dos Treinos */}
           {treinos.length > 0 && (
-            <div className="text-[11px] text-zinc-400 print:text-zinc-700 space-y-2 pt-2 border-t border-zinc-800 print:border-zinc-300">
+            <div className="text-[11px] text-slate-600 print:text-zinc-700 space-y-2 pt-2 border-t border-slate-200 print:border-zinc-300">
               <p>
-                <strong>Legenda:</strong> P = Presente • J = Ausência Justificada • F = Falta • (-) = Sem registro
+                <strong className="text-[#0A253A]">Legenda:</strong> P = Presente • J = Ausência Justificada • F = Falta • (-) = Sem registro
               </p>
               <div>
-                <strong>Treinos incluídos neste relatório:</strong>
+                <strong className="text-[#0A253A]">Treinos incluídos neste relatório:</strong>
                 <ul className="list-disc list-inside mt-1 space-y-0.5">
                   {treinos.map((t) => (
                     <li key={t.id}>
@@ -449,17 +490,66 @@ export default function RelatoriosPage() {
 
           {/* Campos de Assinatura (Visível na impressão / PDF para gov.br) */}
           <div className="grid grid-cols-2 gap-8 pt-10 text-center text-xs">
-            <div className="border-t border-zinc-600 print:border-black pt-2">
-              <p className="font-semibold">Professor / Técnico Responsável</p>
-              <p className="text-[11px] text-zinc-400 print:text-zinc-600">Assinatura Digital (gov.br)</p>
+            <div className="border-t border-slate-400 print:border-black pt-2">
+              <p className="font-bold text-[#0A253A]">Professor / Técnico Responsável</p>
+              <p className="text-[11px] text-slate-500 print:text-zinc-600">
+                Assinatura Digital (gov.br)
+              </p>
             </div>
-            <div className="border-t border-zinc-600 print:border-black pt-2">
-              <p className="font-semibold">Coordenação Técnica • Joaca Rugby Clube</p>
-              <p className="text-[11px] text-zinc-400 print:text-zinc-600">Assinatura Digital (gov.br)</p>
+            <div className="border-t border-slate-400 print:border-black pt-2">
+              <p className="font-bold text-[#0A253A]">Coordenação Técnica • Joaca Rugby Clube</p>
+              <p className="text-[11px] text-slate-500 print:text-zinc-600">
+                Assinatura Digital (gov.br)
+              </p>
             </div>
           </div>
         </section>
-      </div>
+      </main>
+
+      {/* BARRA DE NAVEGAÇÃO INFERIOR FIXA */}
+      <nav className="fixed bottom-0 inset-x-0 bg-[#061F33] text-white border-t border-white/10 z-40 print:hidden">
+        <div className="max-w-2xl mx-auto grid grid-cols-5 py-2 text-center">
+          <Link
+            href="/"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏠</span>
+            <span className="text-[10px] font-medium">Início</span>
+          </Link>
+
+          <Link
+            href="/calendario"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📅</span>
+            <span className="text-[10px] font-medium">Calendário</span>
+          </Link>
+
+          <Link
+            href="/ranking"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📊</span>
+            <span className="text-[10px] font-medium">Ranking</span>
+          </Link>
+
+          <Link
+            href="/meu-perfil"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏋️</span>
+            <span className="text-[10px] font-medium">PRs</span>
+          </Link>
+
+          <Link
+            href="/lesoes"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🩹</span>
+            <span className="text-[10px] font-medium">Lesões</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { EscudoJoaca } from '../../components/EscudoJoaca';
 
 type Turma = {
   id: string;
@@ -467,7 +468,11 @@ export default function CalendarioPage() {
   }
 
   if (carregando || !mesVisualizacao) {
-    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando calendário...</div>;
+    return (
+      <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] p-6">
+        Carregando calendário...
+      </div>
+    );
   }
 
   const eventosFiltrados = eventos.filter((ev) => {
@@ -504,40 +509,58 @@ export default function CalendarioPage() {
     : eventosFiltrados;
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
-      <div className="max-w-3xl mx-auto space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-4">
-          <div>
-            <h1 className="text-xl font-bold text-emerald-400">Calendário de Treinos & Jogos</h1>
-            <p className="text-xs text-zinc-400">
-              Agenda oficial Toca da Coruja • Disponibilidade de Jogos & Check-in
-            </p>
-          </div>
+    <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] pb-24">
+      {/* CABEÇALHO SUPERIOR ESCURO DO CLUBE */}
+      <header className="bg-[#061F33] text-white px-4 py-3.5 shadow-sm sticky top-0 z-30">
+        <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5">
+            <EscudoJoaca className="w-8 h-9 shrink-0" />
+            <div>
+              <p className="text-sm font-extrabold tracking-wide leading-none uppercase">
+                JOACA RUGBY CLUBE
+              </p>
+              <p className="text-[11px] text-[#93CEEB] mt-0.5">
+                Florianópolis • SC
+              </p>
+            </div>
+          </Link>
+
           <div className="flex items-center gap-2">
             {isStaff && (
               <Link
                 href="/escalacao"
-                className="text-xs bg-amber-600 font-semibold px-3 py-1.5 rounded-lg transition"
+                className="text-xs bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] font-extrabold px-3 py-1.5 rounded-xl transition"
               >
-                🏉 Escalação & Viagem
+                🏉 Escalação
               </Link>
             )}
             <Link
               href="/"
-              className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded-lg transition"
+              className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-xl transition"
             >
               ← Início
             </Link>
           </div>
-        </header>
+        </div>
+      </header>
+
+      <main className="max-w-2xl mx-auto px-4 pt-5 space-y-4">
+        <div>
+          <h1 className="text-xl font-extrabold text-[#0A253A]">
+            Calendário de Treinos & Jogos
+          </h1>
+          <p className="text-xs text-slate-500">
+            Agenda oficial Toca da Coruja • Disponibilidade de Jogos & Check-in
+          </p>
+        </div>
 
         {erro && (
-          <p className="text-sm text-red-400 bg-red-950/50 border border-red-800 rounded-lg p-3">
+          <p className="text-xs text-red-700 bg-red-100 border border-red-300 rounded-xl p-3 font-medium">
             {erro}
           </p>
         )}
         {aviso && (
-          <p className="text-sm text-emerald-300 bg-emerald-950/50 border border-emerald-800 rounded-lg p-3">
+          <p className="text-xs text-emerald-800 bg-emerald-100 border border-emerald-300 rounded-xl p-3 font-medium">
             {aviso}
           </p>
         )}
@@ -549,10 +572,10 @@ export default function CalendarioPage() {
               setFiltroAba('todos');
               setDiaSelecionadoIso(null);
             }}
-            className={`text-xs px-3 py-1.5 rounded-lg border transition ${
+            className={`text-xs font-bold px-3.5 py-1.5 rounded-xl border transition ${
               filtroAba === 'todos'
-                ? 'bg-emerald-600 border-emerald-500 text-white'
-                : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+                ? 'bg-[#061F33] border-[#061F33] text-white shadow-sm'
+                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
             }`}
           >
             Todos
@@ -562,10 +585,10 @@ export default function CalendarioPage() {
               setFiltroAba('jogos');
               setDiaSelecionadoIso(null);
             }}
-            className={`text-xs px-3 py-1.5 rounded-lg border transition ${
+            className={`text-xs font-bold px-3.5 py-1.5 rounded-xl border transition ${
               filtroAba === 'jogos'
-                ? 'bg-amber-600 border-amber-500 font-semibold'
-                : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+                ? 'bg-[#F59E0B] border-amber-500 text-[#0A253A] shadow-sm'
+                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
             }`}
           >
             🏉 Jogos do Ano
@@ -575,10 +598,10 @@ export default function CalendarioPage() {
               setFiltroAba('minhas');
               setDiaSelecionadoIso(null);
             }}
-            className={`text-xs px-3 py-1.5 rounded-lg border transition ${
+            className={`text-xs font-bold px-3.5 py-1.5 rounded-xl border transition ${
               filtroAba === 'minhas'
-                ? 'bg-emerald-600 border-emerald-500 text-white'
-                : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+                ? 'bg-[#061F33] border-[#061F33] text-white shadow-sm'
+                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
             }`}
           >
             Minhas Turmas
@@ -586,16 +609,16 @@ export default function CalendarioPage() {
         </div>
 
         {/* CALENDÁRIO MENSAL VISUAL DINÂMICO */}
-        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+        <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-white">Calendário do Mês</h2>
-              <p className="text-xs text-zinc-400">
+              <h2 className="text-base font-extrabold text-[#0A253A]">Calendário do Mês</h2>
+              <p className="text-xs text-slate-500">
                 Toque num dia destacado para ver os treinos ou jogos agendados
               </p>
             </div>
 
-            <div className="flex items-center gap-2 bg-zinc-950/70 border border-zinc-800 rounded-xl px-2 py-1">
+            <div className="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2 py-1">
               <button
                 type="button"
                 onClick={() => {
@@ -603,11 +626,11 @@ export default function CalendarioPage() {
                   setDiaSelecionadoIso(null);
                 }}
                 aria-label="Mês anterior"
-                className="px-2 py-1 text-xs font-bold text-zinc-300 hover:text-white rounded-lg hover:bg-zinc-800 transition"
+                className="px-2 py-1 text-xs font-extrabold text-[#0A253A] rounded-lg hover:bg-white transition"
               >
                 ‹
               </button>
-              <span className="text-xs font-bold uppercase tracking-wide text-zinc-200 min-w-[125px] text-center">
+              <span className="text-xs font-extrabold uppercase tracking-wide text-[#0A253A] min-w-[125px] text-center">
                 {nomeMesAno}
               </span>
               <button
@@ -617,7 +640,7 @@ export default function CalendarioPage() {
                   setDiaSelecionadoIso(null);
                 }}
                 aria-label="Próximo mês"
-                className="px-2 py-1 text-xs font-bold text-zinc-300 hover:text-white rounded-lg hover:bg-zinc-800 transition"
+                className="px-2 py-1 text-xs font-extrabold text-[#0A253A] rounded-lg hover:bg-white transition"
               >
                 ›
               </button>
@@ -627,7 +650,7 @@ export default function CalendarioPage() {
           {/* Cabeçalho dos dias da semana */}
           <div className="grid grid-cols-7 gap-1.5 text-center">
             {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((letra, idx) => (
-              <div key={idx} className="text-[11px] font-bold text-zinc-400 py-1">
+              <div key={idx} className="text-[11px] font-bold text-slate-400 py-1">
                 {letra}
               </div>
             ))}
@@ -652,17 +675,17 @@ export default function CalendarioPage() {
               const isHoje = hojeChave === chaveDia;
 
               let estiloCard =
-                'bg-zinc-950/40 text-zinc-400 border-transparent hover:border-zinc-700';
+                'bg-slate-50 text-slate-500 border-transparent hover:border-slate-300';
 
               if (temJogo) {
                 estiloCard =
-                  'bg-amber-950/60 text-amber-300 border-amber-500/40 hover:border-amber-400';
+                  'bg-amber-100 text-amber-900 border-amber-400/70 hover:border-amber-500';
               } else if (temTreino) {
                 estiloCard =
-                  'bg-emerald-950/60 text-emerald-300 border-emerald-500/40 hover:border-emerald-400';
+                  'bg-emerald-100/80 text-emerald-900 border-emerald-400/70 hover:border-emerald-500';
               } else if (temReuniao) {
                 estiloCard =
-                  'bg-sky-950/60 text-sky-300 border-sky-500/40 hover:border-sky-400';
+                  'bg-sky-100 text-sky-900 border-sky-400/70 hover:border-sky-500';
               }
 
               return (
@@ -674,24 +697,24 @@ export default function CalendarioPage() {
                   }
                   className={`h-12 rounded-xl border flex flex-col items-center justify-center gap-1 transition cursor-pointer ${estiloCard} ${
                     selecionado
-                      ? 'ring-2 ring-white !border-white font-bold scale-[1.03]'
+                      ? 'ring-2 ring-[#061F33] !border-[#061F33] font-extrabold scale-[1.03]'
                       : isHoje
-                      ? 'ring-1 ring-emerald-400/70'
+                      ? 'ring-1 ring-[#0E6BA8]'
                       : ''
                   }`}
                 >
-                  <span className="text-xs font-semibold leading-none">{diaNum}</span>
+                  <span className="text-xs font-bold leading-none">{diaNum}</span>
 
                   {evsDia.length > 0 && (
                     <div className="flex items-center gap-1">
                       {temJogo && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
                       )}
                       {temTreino && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                       )}
                       {temReuniao && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-sky-600" />
                       )}
                     </div>
                   )}
@@ -701,7 +724,7 @@ export default function CalendarioPage() {
           </div>
 
           {/* Legenda */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80 text-[11px] text-zinc-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 text-[11px] text-slate-500">
             <div className="flex flex-wrap items-center gap-4">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" />
@@ -721,7 +744,7 @@ export default function CalendarioPage() {
               <button
                 type="button"
                 onClick={() => setDiaSelecionadoIso(null)}
-                className="text-emerald-400 hover:underline font-semibold"
+                className="text-[#0E6BA8] hover:underline font-bold"
               >
                 Mostrar todos os dias
               </button>
@@ -730,23 +753,23 @@ export default function CalendarioPage() {
 
           {/* Resumo rápido do dia tocado */}
           {diaSelecionadoIso && (
-            <div className="pt-3 border-t border-zinc-800 space-y-2">
+            <div className="pt-3 border-t border-slate-200 space-y-2">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-bold text-white">
+                <p className="text-xs font-extrabold text-[#0A253A]">
                   Dia{' '}
                   {new Date(diaSelecionadoIso + 'T12:00:00').toLocaleDateString('pt-BR', {
                     day: '2-digit',
                     month: 'long',
                   })}
                 </p>
-                <span className="text-[11px] text-zinc-400">
+                <span className="text-[11px] text-slate-500">
                   {eventosDoDiaSelecionado.length}{' '}
                   {eventosDoDiaSelecionado.length === 1 ? 'atividade' : 'atividades'}
                 </span>
               </div>
 
               {eventosDoDiaSelecionado.length === 0 ? (
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-slate-500">
                   Nenhum treino ou jogo agendado para este dia.
                 </p>
               ) : (
@@ -754,21 +777,21 @@ export default function CalendarioPage() {
                   {eventosDoDiaSelecionado.map((ev) => (
                     <div
                       key={ev.id}
-                      className="flex items-center justify-between bg-zinc-950/70 border border-zinc-800 rounded-xl px-3 py-2 text-xs"
+                      className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span
                           className={`w-2 h-2 rounded-full shrink-0 ${
                             ev.tipo === 'jogo'
-                              ? 'bg-amber-400'
+                              ? 'bg-amber-500'
                               : ev.tipo === 'treino_campo'
-                              ? 'bg-emerald-400'
-                              : 'bg-sky-400'
+                              ? 'bg-emerald-500'
+                              : 'bg-sky-500'
                           }`}
                         />
-                        <span className="font-semibold text-white truncate">{ev.titulo}</span>
+                        <span className="font-bold text-[#0A253A] truncate">{ev.titulo}</span>
                       </div>
-                      <span className="text-zinc-400 shrink-0 ml-2">
+                      <span className="text-slate-500 shrink-0 ml-2">
                         {new Date(ev.data_hora).toLocaleTimeString('pt-BR', {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -785,13 +808,13 @@ export default function CalendarioPage() {
 
         {/* Painel de Automação da Comissão Técnica */}
         {isStaff && (
-          <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-emerald-400">
+                <h2 className="text-sm font-extrabold text-[#0A253A]">
                   Gestão de Agenda (Comissão Técnica)
                 </h2>
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-slate-500">
                   Gere todos os treinos do mês em 1 clique ou cadastre jogos oficiais
                 </p>
               </div>
@@ -800,7 +823,7 @@ export default function CalendarioPage() {
                   onClick={() =>
                     setAbaStaff(abaStaff === 'lote' ? 'nenhuma' : 'lote')
                   }
-                  className="bg-amber-600 hover:bg-amber-500 text-xs font-bold px-3 py-2 rounded-lg transition"
+                  className="bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] text-xs font-extrabold px-3 py-2 rounded-xl transition"
                 >
                   {abaStaff === 'lote' ? 'Fechar' : '⚡ Gerar Treinos do Mês'}
                 </button>
@@ -808,7 +831,7 @@ export default function CalendarioPage() {
                   onClick={() =>
                     setAbaStaff(abaStaff === 'individual' ? 'nenhuma' : 'individual')
                   }
-                  className="bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold px-3 py-2 rounded-lg transition"
+                  className="bg-[#061F33] hover:bg-[#0B3554] text-white text-xs font-bold px-3 py-2 rounded-xl transition"
                 >
                   {abaStaff === 'individual' ? 'Fechar' : '+ Novo Jogo / Evento'}
                 </button>
@@ -819,15 +842,17 @@ export default function CalendarioPage() {
             {abaStaff === 'lote' && (
               <form
                 onSubmit={gerarTreinosDoMes}
-                className="pt-4 border-t border-zinc-800 space-y-3"
+                className="pt-4 border-t border-slate-200 space-y-3"
               >
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] text-zinc-400 mb-1">Turma</label>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Turma
+                    </label>
                     <select
                       value={loteTurmaId}
                       onChange={(e) => setLoteTurmaId(e.target.value)}
-                      className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-xs text-white"
+                      className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2 text-xs text-[#0A253A]"
                     >
                       {turmas.map((t) => (
                         <option key={t.id} value={t.id}>
@@ -837,29 +862,33 @@ export default function CalendarioPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] text-zinc-400 mb-1">Mês / Ano</label>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Mês / Ano
+                    </label>
                     <input
                       type="month"
                       required
                       value={loteMes}
                       onChange={(e) => setLoteMes(e.target.value)}
-                      className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-xs text-white"
+                      className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2 text-xs text-[#0A253A]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-zinc-400 mb-1">Local</label>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Local
+                    </label>
                     <input
                       type="text"
                       required
                       value={loteLocal}
                       onChange={(e) => setLoteLocal(e.target.value)}
-                      className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-xs text-white"
+                      className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2 text-xs text-[#0A253A]"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-zinc-800/40 p-3 rounded-xl border border-zinc-700/60 text-xs">
-                  <label className="flex items-center justify-between gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
+                  <label className="flex items-center justify-between gap-2 font-medium">
                     <span className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -872,11 +901,11 @@ export default function CalendarioPage() {
                       type="time"
                       value={horaTerca}
                       onChange={(e) => setHoraTerca(e.target.value)}
-                      className="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-white"
+                      className="bg-white border border-slate-300 rounded px-2 py-1 text-[#0A253A]"
                     />
                   </label>
 
-                  <label className="flex items-center justify-between gap-2">
+                  <label className="flex items-center justify-between gap-2 font-medium">
                     <span className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -889,11 +918,11 @@ export default function CalendarioPage() {
                       type="time"
                       value={horaQuinta}
                       onChange={(e) => setHoraQuinta(e.target.value)}
-                      className="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-white"
+                      className="bg-white border border-slate-300 rounded px-2 py-1 text-[#0A253A]"
                     />
                   </label>
 
-                  <label className="flex items-center justify-between gap-2">
+                  <label className="flex items-center justify-between gap-2 font-medium">
                     <span className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -906,7 +935,7 @@ export default function CalendarioPage() {
                       type="time"
                       value={horaSabado}
                       onChange={(e) => setHoraSabado(e.target.value)}
-                      className="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-white"
+                      className="bg-white border border-slate-300 rounded px-2 py-1 text-[#0A253A]"
                     />
                   </label>
                 </div>
@@ -914,7 +943,7 @@ export default function CalendarioPage() {
                 <button
                   type="submit"
                   disabled={gerandoLote}
-                  className="w-full bg-amber-600 hover:bg-amber-500 font-bold py-2.5 rounded-lg text-xs"
+                  className="w-full bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] font-extrabold py-2.5 rounded-xl text-xs"
                 >
                   {gerandoLote
                     ? 'Gerando treinos do mês...'
@@ -925,7 +954,7 @@ export default function CalendarioPage() {
 
             {/* CADASTRO INDIVIDUAL DE JOGO / EVENTO */}
             {abaStaff === 'individual' && (
-              <form onSubmit={criarEvento} className="pt-4 border-t border-zinc-800 space-y-3">
+              <form onSubmit={criarEvento} className="pt-4 border-t border-slate-200 space-y-3">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <input
                     type="text"
@@ -933,12 +962,12 @@ export default function CalendarioPage() {
                     value={titulo}
                     onChange={(e) => setTitulo(e.target.value)}
                     placeholder="Ex: Joaca x Desterro"
-                    className="md:col-span-2 rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                    className="md:col-span-2 rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-[#0A253A] text-xs"
                   />
                   <select
                     value={tipo}
                     onChange={(e) => setTipo(e.target.value as any)}
-                    className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                    className="rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-[#0A253A] text-xs"
                   >
                     <option value="jogo">Jogo / Competição</option>
                     <option value="treino_campo">Treino Avulso</option>
@@ -951,7 +980,7 @@ export default function CalendarioPage() {
                     <select
                       value={modalidadeJogo}
                       onChange={(e) => setModalidadeJogo(e.target.value as any)}
-                      className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                      className="rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-[#0A253A] text-xs"
                     >
                       <option value="XV">Rugby XV (23 atletas na súmula)</option>
                       <option value="Sevens">Rugby Sevens (12 atletas na súmula)</option>
@@ -961,14 +990,14 @@ export default function CalendarioPage() {
                       value={competicao}
                       onChange={(e) => setCompeticao(e.target.value)}
                       placeholder="Competição (Ex: Catarinense XV, Super 12)"
-                      className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                      className="rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-[#0A253A] text-xs"
                     />
                   </div>
                 ) : (
                   <select
                     value={turmaEventoId}
                     onChange={(e) => setTurmaEventoId(e.target.value)}
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-[#0A253A] text-xs"
                   >
                     {turmas.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -985,21 +1014,21 @@ export default function CalendarioPage() {
                     value={local}
                     onChange={(e) => setLocal(e.target.value)}
                     placeholder="Local / Cidade"
-                    className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                    className="rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-[#0A253A] text-xs"
                   />
                   <input
                     type="datetime-local"
                     required
                     value={dataHora}
                     onChange={(e) => setDataHora(e.target.value)}
-                    className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-white text-xs"
+                    className="rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-[#0A253A] text-xs"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={salvandoEvento}
-                  className="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2 rounded-lg text-xs"
+                  className="w-full bg-[#061F33] hover:bg-[#0B3554] text-white font-bold py-2.5 rounded-xl text-xs"
                 >
                   {salvandoEvento ? 'Publicando...' : 'Publicar no Calendário'}
                 </button>
@@ -1009,9 +1038,9 @@ export default function CalendarioPage() {
         )}
 
         {/* Lista de Eventos */}
-        <section className="space-y-4">
+        <section className="space-y-3">
           {listaExibida.length === 0 ? (
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
+            <div className="bg-white border border-slate-200/70 rounded-2xl p-6 text-center text-sm text-slate-500 shadow-sm">
               Nenhum evento encontrado neste filtro.
             </div>
           ) : (
@@ -1024,29 +1053,29 @@ export default function CalendarioPage() {
               return (
                 <div
                   key={ev.id}
-                  className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3"
+                  className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                      <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
                         {isJogo ? (
-                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-600">
+                          <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#F59E0B] text-[#0A253A]">
                             🏉 JOGO • RUGBY {ev.modalidade_jogo || 'XV'} (
                             {ev.modalidade_jogo === 'Sevens' ? '12' : '23'} atletas)
                           </span>
                         ) : (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                             {ev.turmas?.nome || 'Treino'}
                           </span>
                         )}
                         {ev.competicao && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
+                          <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
                             {ev.competicao}
                           </span>
                         )}
                       </div>
-                      <h3 className="text-base font-semibold text-white">{ev.titulo}</h3>
-                      <p className="text-xs text-zinc-400 mt-0.5">
+                      <h3 className="text-base font-extrabold text-[#0A253A]">{ev.titulo}</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
                         📅 {formatarDataHora(ev.data_hora)} • 📍 {ev.local}
                       </p>
                     </div>
@@ -1059,13 +1088,13 @@ export default function CalendarioPage() {
                             setReagendandoId(reagendandoId === ev.id ? null : ev.id);
                             setNovaDataHora(ev.data_hora.slice(0, 16));
                           }}
-                          className="text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2.5 py-1 rounded"
+                          className="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-[#0A253A] border border-slate-200 px-2.5 py-1 rounded-lg"
                         >
                           🕒 Reagendar
                         </button>
                         <button
                           onClick={() => cancelarEvento(ev.id)}
-                          className="text-[11px] bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-800/60 px-2.5 py-1 rounded"
+                          className="text-[11px] font-semibold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-2.5 py-1 rounded-lg"
                         >
                           ✕ Cancelar
                         </button>
@@ -1074,16 +1103,16 @@ export default function CalendarioPage() {
                   </div>
 
                   {reagendandoId === ev.id && isStaff && (
-                    <div className="flex gap-2 bg-zinc-800/50 p-2.5 rounded-lg border border-zinc-700">
+                    <div className="flex gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                       <input
                         type="datetime-local"
                         value={novaDataHora}
                         onChange={(e) => setNovaDataHora(e.target.value)}
-                        className="flex-1 bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-white"
+                        className="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-[#0A253A]"
                       />
                       <button
                         onClick={() => salvarReagendamento(ev.id)}
-                        className="bg-emerald-600 text-xs font-semibold px-3 py-1 rounded"
+                        className="bg-[#061F33] text-white text-xs font-bold px-3 py-1.5 rounded-lg"
                       >
                         Salvar Nova Data
                       </button>
@@ -1092,18 +1121,18 @@ export default function CalendarioPage() {
 
                   {/* FLUXO 1: DISPONIBILIDADE PARA JOGOS DO ANO */}
                   {isJogo ? (
-                    <div className="pt-2 border-t border-zinc-800/80 space-y-2.5">
-                      <p className="text-xs font-medium text-zinc-300">
+                    <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                      <p className="text-xs font-bold text-slate-600">
                         Sua disponibilidade para este jogo:
                       </p>
 
                       <div className="flex flex-wrap gap-2">
                         <button
                           onClick={() => salvarDisponibilidadeJogo(ev.id, 'disponivel')}
-                          className={`text-xs font-semibold px-3.5 py-2 rounded-lg border transition ${
+                          className={`text-xs font-bold px-3.5 py-2 rounded-xl border transition ${
                             disp?.status === 'disponivel'
-                              ? 'bg-emerald-600 border-emerald-500 text-white'
-                              : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:border-emerald-500'
+                              ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                              : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-500'
                           }`}
                         >
                           ✓ Disponível (Vou jogar)
@@ -1117,10 +1146,10 @@ export default function CalendarioPage() {
                             setTextoJustificativa(disp?.observacao || '');
                             salvarDisponibilidadeJogo(ev.id, 'duvida', disp?.observacao || null);
                           }}
-                          className={`text-xs font-medium px-3 py-2 rounded-lg border transition ${
+                          className={`text-xs font-bold px-3 py-2 rounded-xl border transition ${
                             disp?.status === 'duvida'
-                              ? 'bg-amber-600 border-amber-500 font-semibold'
-                              : 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                              ? 'bg-[#F59E0B] border-amber-500 text-[#0A253A] shadow-sm'
+                              : 'bg-slate-50 border-slate-200 text-slate-700'
                           }`}
                         >
                           ? Dúvida
@@ -1138,10 +1167,10 @@ export default function CalendarioPage() {
                               disp?.observacao || null
                             );
                           }}
-                          className={`text-xs font-medium px-3 py-2 rounded-lg border transition ${
+                          className={`text-xs font-bold px-3 py-2 rounded-xl border transition ${
                             disp?.status === 'indisponivel'
-                              ? 'bg-red-600 border-red-500 text-white'
-                              : 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                              ? 'bg-red-600 border-red-600 text-white shadow-sm'
+                              : 'bg-slate-50 border-slate-200 text-slate-700'
                           }`}
                         >
                           ✕ Indisponível
@@ -1155,7 +1184,7 @@ export default function CalendarioPage() {
                             value={textoJustificativa}
                             onChange={(e) => setTextoJustificativa(e.target.value)}
                             placeholder="Motivo / observação para o treinador..."
-                            className="flex-1 rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-1.5 text-xs text-white"
+                            className="flex-1 rounded-xl bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs text-[#0A253A]"
                           />
                           <button
                             onClick={() =>
@@ -1165,7 +1194,7 @@ export default function CalendarioPage() {
                                 textoJustificativa
                               )
                             }
-                            className="bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold px-3 py-1.5 rounded-lg"
+                            className="bg-[#061F33] text-white text-xs font-bold px-3 py-1.5 rounded-xl"
                           >
                             Salvar Obs.
                           </button>
@@ -1189,12 +1218,12 @@ export default function CalendarioPage() {
                           <>
                             {statusEfetivo && (
                               <div
-                                className={`text-xs p-2.5 rounded-lg border ${
+                                className={`text-xs font-semibold p-2.5 rounded-xl border ${
                                   statusEfetivo === 'presente'
-                                    ? 'bg-emerald-950/40 border-emerald-700/50 text-emerald-300'
+                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                                     : statusEfetivo === 'justificado'
-                                    ? 'bg-amber-950/40 border-amber-700/50 text-amber-200'
-                                    : 'bg-red-950/40 border-red-700/50 text-red-300'
+                                    ? 'bg-amber-50 border-amber-200 text-amber-800'
+                                    : 'bg-red-50 border-red-200 text-red-700'
                                 }`}
                               >
                                 {statusEfetivo === 'presente' && '✓ Presença registrada'}
@@ -1211,21 +1240,21 @@ export default function CalendarioPage() {
                               </div>
                             )}
 
-                            <div className="pt-2 border-t border-zinc-800/80 flex flex-wrap items-center gap-2">
+                            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
                               {jaComecou ? (
                                 <button
                                   type="button"
                                   onClick={() => registrarCheckinAtleta(ev, 'presente')}
-                                  className={`text-xs font-semibold px-4 py-2 rounded-lg border transition ${
+                                  className={`text-xs font-bold px-4 py-2 rounded-xl border transition ${
                                     statusEfetivo === 'presente'
-                                      ? 'bg-emerald-600 border-emerald-500 text-white'
-                                      : 'bg-emerald-600/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-600 hover:text-white'
+                                      ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                                      : 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-600 hover:text-white'
                                   }`}
                                 >
                                   ✓ Eu estive neste treino
                                 </button>
                               ) : (
-                                <span className="text-xs text-zinc-500 italic">
+                                <span className="text-xs text-slate-400 italic">
                                   Check-in libera no horário do treino
                                 </span>
                               )}
@@ -1238,10 +1267,10 @@ export default function CalendarioPage() {
                                   );
                                   setTextoJustificativa(minhaChamada?.justificativa || '');
                                 }}
-                                className={`text-xs font-medium px-3 py-2 rounded-lg border transition ${
+                                className={`text-xs font-bold px-3.5 py-2 rounded-xl border transition ${
                                   statusEfetivo === 'justificado'
-                                    ? 'bg-amber-600 border-amber-500 text-white'
-                                    : 'bg-zinc-800 border-zinc-700 text-zinc-300 hover:border-amber-500/60'
+                                    ? 'bg-[#F59E0B] border-amber-500 text-[#0A253A] shadow-sm'
+                                    : 'bg-white border-slate-300 text-[#0A253A] hover:bg-slate-50'
                                 }`}
                               >
                                 Justificar ausência
@@ -1255,14 +1284,14 @@ export default function CalendarioPage() {
                                   value={textoJustificativa}
                                   onChange={(e) => setTextoJustificativa(e.target.value)}
                                   placeholder="Motivo (trabalho, aula, fisioterapia...)"
-                                  className="flex-1 rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-1.5 text-xs text-white"
+                                  className="flex-1 rounded-xl bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs text-[#0A253A]"
                                 />
                                 <button
                                   type="button"
                                   onClick={() =>
                                     registrarCheckinAtleta(ev, 'justificado', textoJustificativa)
                                   }
-                                  className="bg-amber-600 hover:bg-amber-500 text-xs font-semibold px-3 py-1.5 rounded-lg"
+                                  className="bg-[#061F33] text-white text-xs font-bold px-3.5 py-1.5 rounded-xl"
                                 >
                                   Salvar
                                 </button>
@@ -1278,7 +1307,52 @@ export default function CalendarioPage() {
             })
           )}
         </section>
-      </div>
+      </main>
+
+      {/* BARRA DE NAVEGAÇÃO INFERIOR FIXA */}
+      <nav className="fixed bottom-0 inset-x-0 bg-[#061F33] text-white border-t border-white/10 z-40">
+        <div className="max-w-2xl mx-auto grid grid-cols-5 py-2 text-center">
+          <Link
+            href="/"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏠</span>
+            <span className="text-[10px] font-medium">Início</span>
+          </Link>
+
+          <Link
+            href="/calendario"
+            className="flex flex-col items-center justify-center gap-0.5 text-white"
+          >
+            <span className="text-base leading-none">📅</span>
+            <span className="text-[10px] font-bold">Calendário</span>
+          </Link>
+
+          <Link
+            href="/ranking"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📊</span>
+            <span className="text-[10px] font-medium">Ranking</span>
+          </Link>
+
+          <Link
+            href="/meu-perfil"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏋️</span>
+            <span className="text-[10px] font-medium">PRs</span>
+          </Link>
+
+          <Link
+            href="/lesoes"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🩹</span>
+            <span className="text-[10px] font-medium">Lesões</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }

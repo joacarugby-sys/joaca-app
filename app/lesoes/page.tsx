@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { EscudoJoaca } from '../../components/EscudoJoaca';
 
 type Lesao = {
   id: string;
@@ -41,22 +42,22 @@ const RTP_CONFIG: Record<
 > = {
   afastado: {
     label: '🔴 DM / Afastado',
-    badge: 'bg-red-600/25 text-red-300 border-red-500/50',
+    badge: 'bg-red-100 text-red-800 border-red-300',
     descricao: 'Vetado de treinos em campo e contato. Apenas fisioterapia.',
   },
   transicao_sem_contato: {
     label: '🟠 Transição (Sem Contato)',
-    badge: 'bg-amber-600/25 text-amber-300 border-amber-500/50',
+    badge: 'bg-amber-100 text-amber-800 border-amber-300',
     descricao: 'Liberado para corrida e físico; proibido tackle, ruck e scrum.',
   },
   liberado_restricao: {
     label: '🟡 Liberado c/ Restrição',
-    badge: 'bg-yellow-500/20 text-yellow-200 border-yellow-500/40',
+    badge: 'bg-yellow-100 text-yellow-800 border-yellow-300',
     descricao: 'Treina parcialmente ou com controle de minutos/carga.',
   },
   alta_clinica: {
     label: '🟢 Alta Clínica (100% Apto)',
-    badge: 'bg-emerald-600/25 text-emerald-300 border-emerald-500/50',
+    badge: 'bg-emerald-100 text-emerald-800 border-emerald-300',
     descricao: 'Liberado integralmente para treinos e jogos.',
   },
 };
@@ -293,7 +294,7 @@ export default function LesoesPage() {
 
   if (carregando) {
     return (
-      <div className="min-h-screen bg-zinc-950 text-white p-6">
+      <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] p-6">
         Carregando departamento médico...
       </div>
     );
@@ -318,99 +319,115 @@ export default function LesoesPage() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
-          <div>
-            <h1 className="text-xl font-bold text-emerald-400">
-              🩺 Departamento Médico & Retorno ao Esporte (RTP)
-            </h1>
-            <p className="text-xs text-zinc-400">
-              Fisioterapia Joaca Rugby • Prontuário de Reabilitação e Prontidão
-            </p>
-          </div>
+    <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] pb-24">
+      {/* CABEÇALHO SUPERIOR ESCURO DO CLUBE */}
+      <header className="bg-[#061F33] text-white px-4 py-3.5 shadow-sm sticky top-0 z-30">
+        <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5">
+            <EscudoJoaca className="w-8 h-9 shrink-0" />
+            <div>
+              <p className="text-sm font-extrabold tracking-wide leading-none uppercase">
+                JOACA RUGBY CLUBE
+              </p>
+              <p className="text-[11px] text-[#93CEEB] mt-0.5">
+                Florianópolis • SC
+              </p>
+            </div>
+          </Link>
+
           <div className="flex items-center gap-2">
             {isStaff && (
               <Link
                 href="/escalacao"
-                className="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-2 rounded-lg transition"
+                className="text-xs bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] font-extrabold px-3 py-1.5 rounded-xl transition"
               >
-                🏉 Ver na Escalação
+                🏉 Escalação
               </Link>
             )}
             <Link
               href="/"
-              className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg transition"
+              className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-xl transition"
             >
               ← Início
             </Link>
           </div>
-        </header>
+        </div>
+      </header>
+
+      <main className="max-w-2xl mx-auto px-4 pt-5 space-y-4">
+        <div>
+          <h1 className="text-xl font-extrabold text-[#0A253A]">
+            🩺 Departamento Médico & Retorno ao Esporte (RTP)
+          </h1>
+          <p className="text-xs text-slate-500">
+            Fisioterapia Joaca Rugby • Prontuário de Reabilitação e Prontidão
+          </p>
+        </div>
 
         {erro && (
-          <p className="text-sm text-red-400 bg-red-950/50 border border-red-800 rounded-lg p-3">
+          <p className="text-xs text-red-700 bg-red-100 border border-red-300 rounded-xl p-3 font-medium">
             {erro}
           </p>
         )}
         {aviso && (
-          <p className="text-sm text-emerald-300 bg-emerald-950/50 border border-emerald-800 rounded-lg p-3">
+          <p className="text-xs text-emerald-800 bg-emerald-100 border border-emerald-300 rounded-xl p-3 font-medium">
             {aviso}
           </p>
         )}
 
         {/* PAINEL DE RESUMO DO ELENCO PARA O FISIOTERAPEUTA */}
         {isStaff && (
-          <section className="grid grid-cols-3 gap-3">
-            <div className="bg-zinc-900 border border-red-500/40 rounded-xl p-3 text-center">
-              <p className="text-[11px] text-red-300 font-bold uppercase">
+          <section className="grid grid-cols-3 gap-2.5">
+            <div className="bg-white border border-red-200 rounded-2xl p-3 text-center shadow-sm">
+              <p className="text-[11px] text-red-700 font-extrabold uppercase">
                 🔴 DM / Afastados
               </p>
-              <p className="text-2xl font-bold text-white mt-1">{qtdAfastados}</p>
+              <p className="text-2xl font-extrabold text-[#0A253A] mt-1">{qtdAfastados}</p>
             </div>
-            <div className="bg-zinc-900 border border-amber-500/40 rounded-xl p-3 text-center">
-              <p className="text-[11px] text-amber-300 font-bold uppercase">
+            <div className="bg-white border border-amber-200 rounded-2xl p-3 text-center shadow-sm">
+              <p className="text-[11px] text-amber-700 font-extrabold uppercase">
                 🟠 Sem Contato
               </p>
-              <p className="text-2xl font-bold text-white mt-1">{qtdTransicao}</p>
+              <p className="text-2xl font-extrabold text-[#0A253A] mt-1">{qtdTransicao}</p>
             </div>
-            <div className="bg-zinc-900 border border-yellow-500/40 rounded-xl p-3 text-center">
-              <p className="text-[11px] text-yellow-200 font-bold uppercase">
+            <div className="bg-white border border-yellow-300 rounded-2xl p-3 text-center shadow-sm">
+              <p className="text-[11px] text-yellow-700 font-extrabold uppercase">
                 🟡 Com Restrição
               </p>
-              <p className="text-2xl font-bold text-white mt-1">{qtdRestricao}</p>
+              <p className="text-2xl font-extrabold text-[#0A253A] mt-1">{qtdRestricao}</p>
             </div>
           </section>
         )}
 
         {/* BARRA DE AÇÕES E FILTROS */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap gap-1.5">
             <button
               onClick={() => setFiltroRtp('ativas')}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
+              className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
                 filtroRtp === 'ativas'
-                  ? 'bg-emerald-600 border-emerald-500 text-white'
-                  : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+                  ? 'bg-[#061F33] border-[#061F33] text-white shadow-sm'
+                  : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
               }`}
             >
               Em Acompanhamento
             </button>
             <button
               onClick={() => setFiltroRtp('altas')}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
+              className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
                 filtroRtp === 'altas'
-                  ? 'bg-emerald-600 border-emerald-500 text-white'
-                  : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+                  ? 'bg-[#061F33] border-[#061F33] text-white shadow-sm'
+                  : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
               }`}
             >
               Altas Clínicas
             </button>
             <button
               onClick={() => setFiltroRtp('todas')}
-              className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
+              className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
                 filtroRtp === 'todas'
-                  ? 'bg-emerald-600 border-emerald-500 text-white'
-                  : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+                  ? 'bg-[#061F33] border-[#061F33] text-white shadow-sm'
+                  : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
               }`}
             >
               Histórico Geral
@@ -419,7 +436,7 @@ export default function LesoesPage() {
 
           <button
             onClick={() => setMostrarFormNova(!mostrarFormNova)}
-            className="bg-amber-600 hover:bg-amber-500 text-xs font-bold px-4 py-2 rounded-lg transition"
+            className="bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] text-xs font-extrabold px-4 py-2 rounded-xl shadow-sm transition"
           >
             {mostrarFormNova
               ? 'Fechar Formulário'
@@ -433,20 +450,22 @@ export default function LesoesPage() {
         {mostrarFormNova && (
           <form
             onSubmit={registrarNovaLesao}
-            className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4"
+            className="bg-white border border-amber-300 rounded-2xl p-5 shadow-md space-y-4"
           >
-            <h2 className="text-base font-bold text-emerald-400">
+            <h2 className="text-base font-extrabold text-[#0A253A]">
               {isStaff ? 'Novo Registro Clínico de Atleta' : 'Reportar Queixa ou Lesão'}
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {isStaff && (
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Atleta</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Atleta
+                  </label>
                   <select
                     value={atletaSelecionadoId}
                     onChange={(e) => setAtletaSelecionadoId(e.target.value)}
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                   >
                     {atletas.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -458,11 +477,13 @@ export default function LesoesPage() {
               )}
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Região do Corpo</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Região do Corpo
+                </label>
                 <select
                   value={regiaoCorpo}
                   onChange={(e) => setRegiaoCorpo(e.target.value)}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 >
                   <option value="Ombro">Ombro / Clavícula</option>
                   <option value="Joelho">Joelho</option>
@@ -477,11 +498,13 @@ export default function LesoesPage() {
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Mecanismo</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Mecanismo
+                </label>
                 <select
                   value={mecanismo}
                   onChange={(e) => setMecanismo(e.target.value)}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 >
                   <option value="contato_jogo">Contato / Trauma em Jogo</option>
                   <option value="contato_treino">Contato / Trauma em Treino</option>
@@ -493,13 +516,13 @@ export default function LesoesPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
                   Estágio Inicial (Semáforo RTP)
                 </label>
                 <select
                   value={rtpInicial}
                   onChange={(e) => setRtpInicial(e.target.value as Lesao['rtp_status'])}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 >
                   <option value="afastado">🔴 DM / Afastado</option>
                   <option value="transicao_sem_contato">🟠 Transição (Sem Contato)</option>
@@ -508,11 +531,13 @@ export default function LesoesPage() {
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Gravidade Estimada</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Gravidade Estimada
+                </label>
                 <select
                   value={gravidade}
                   onChange={(e) => setGravidade(e.target.value)}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 >
                   <option value="leve">Leve (Grau I)</option>
                   <option value="moderada">Moderada (Grau II)</option>
@@ -522,7 +547,7 @@ export default function LesoesPage() {
             </div>
 
             <div>
-              <label className="block text-xs text-zinc-400 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Queixa / Avaliação Inicial
               </label>
               <textarea
@@ -531,14 +556,14 @@ export default function LesoesPage() {
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
                 placeholder="Descreva como ocorreu, limitação de movimento, edema ou diagnóstico..."
-                className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
               />
             </div>
 
             <button
               type="submit"
               disabled={salvandoNova}
-              className="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2.5 rounded-lg text-xs"
+              className="w-full bg-[#061F33] hover:bg-[#0B3554] text-white font-bold py-2.5 rounded-xl text-xs"
             >
               {salvandoNova ? 'Salvando...' : 'Salvar Prontuário'}
             </button>
@@ -546,9 +571,9 @@ export default function LesoesPage() {
         )}
 
         {/* LISTA DE PRONTUÁRIOS / LESÕES */}
-        <section className="space-y-4">
+        <section className="space-y-3">
           {lesoesFiltradas.length === 0 ? (
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
+            <div className="bg-white border border-slate-200/70 rounded-2xl p-6 text-center text-sm text-slate-500 shadow-sm">
               Nenhum registro clínico encontrado neste filtro.
             </div>
           ) : (
@@ -561,24 +586,24 @@ export default function LesoesPage() {
               return (
                 <div
                   key={lesao.id}
-                  className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4"
+                  className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${rtp.badge}`}
+                          className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${rtp.badge}`}
                         >
                           {rtp.label}
                         </span>
-                        <span className="text-xs text-zinc-400">
+                        <span className="text-xs text-slate-500">
                           Data:{' '}
                           {new Date(
                             lesao.data_ocorrencia + 'T12:00:00'
                           ).toLocaleDateString('pt-BR')}
                         </span>
                         {lesao.previsao_retorno && (
-                          <span className="text-xs bg-zinc-800 text-emerald-300 px-2.5 py-0.5 rounded-full">
+                          <span className="text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 py-0.5 rounded-full">
                             📅 Previsão Alta:{' '}
                             {new Date(
                               lesao.previsao_retorno + 'T12:00:00'
@@ -587,25 +612,26 @@ export default function LesoesPage() {
                         )}
                       </div>
 
-                      <h3 className="text-base font-bold text-white pt-1">
+                      <h3 className="text-base font-extrabold text-[#0A253A] pt-1">
                         {isStaff ? `${nomeAtleta} — ` : ''}
                         {lesao.regiao_corpo}{' '}
-                        <span className="text-xs font-normal text-zinc-400">
+                        <span className="text-xs font-normal text-slate-500">
                           ({lesao.gravidade || 'avaliação'})
                         </span>
                       </h3>
 
-                      <p className="text-xs text-zinc-300">{rtp.descricao}</p>
+                      <p className="text-xs text-slate-600">{rtp.descricao}</p>
                       {lesao.descricao && (
-                        <p className="text-xs text-zinc-400 pt-1">
-                          <strong>Quadro inicial:</strong> {lesao.descricao}
+                        <p className="text-xs text-slate-600 pt-1">
+                          <strong className="text-[#0A253A]">Quadro inicial:</strong>{' '}
+                          {lesao.descricao}
                         </p>
                       )}
                     </div>
 
                     <button
                       onClick={() => abrirGestaoClinica(lesao)}
-                      className="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-2 rounded-lg font-semibold transition"
+                      className="text-xs bg-slate-100 hover:bg-slate-200 text-[#0A253A] border border-slate-200 px-3 py-2 rounded-xl font-bold transition"
                     >
                       {expandida
                         ? 'Fechar Prontuário'
@@ -617,11 +643,11 @@ export default function LesoesPage() {
 
                   {/* PROTOCOLO DE EXERCÍCIOS VISÍVEL EM DESTAQUE PARA O ATLETA */}
                   {lesao.protocolo_exercicios && (
-                    <div className="bg-emerald-950/30 border border-emerald-500/40 rounded-xl p-3 text-xs space-y-1">
-                      <p className="font-bold text-emerald-300 uppercase">
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-xs space-y-1">
+                      <p className="font-extrabold text-emerald-800 uppercase">
                         🏋️ Protocolo / Exercícios Prescritos pelo Fisioterapeuta:
                       </p>
-                      <p className="text-zinc-200 whitespace-pre-line">
+                      <p className="text-[#0A253A] whitespace-pre-line">
                         {lesao.protocolo_exercicios}
                       </p>
                     </div>
@@ -629,17 +655,17 @@ export default function LesoesPage() {
 
                   {/* ÁREA EXPANDIDA: GESTÃO DO FISIO + LINHA DO TEMPO DE SESSÕES */}
                   {expandida && (
-                    <div className="pt-4 border-t border-zinc-800 space-y-5">
+                    <div className="pt-4 border-t border-slate-200 space-y-5">
                       {isStaff && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {/* BLOCO A: ATUALIZAR SEMÁFORO RTP E PROTOCOLO */}
-                          <div className="bg-zinc-800/40 border border-zinc-700/60 rounded-xl p-4 space-y-3">
-                            <h4 className="text-xs font-bold uppercase text-emerald-400">
+                          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                            <h4 className="text-xs font-extrabold uppercase text-[#0E6BA8]">
                               1. Atualizar Prontidão (RTP) & Protocolo
                             </h4>
 
                             <div>
-                              <label className="block text-[11px] text-zinc-400 mb-1">
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                                 Estágio Atual
                               </label>
                               <select
@@ -647,7 +673,7 @@ export default function LesoesPage() {
                                 onChange={(e) =>
                                   setEditRtp(e.target.value as Lesao['rtp_status'])
                                 }
-                                className="w-full rounded-lg bg-zinc-900 border border-zinc-700 p-2 text-xs text-white"
+                                className="w-full rounded-xl bg-white border border-slate-300 p-2 text-xs text-[#0A253A]"
                               >
                                 <option value="afastado">🔴 DM / Afastado</option>
                                 <option value="transicao_sem_contato">
@@ -663,19 +689,19 @@ export default function LesoesPage() {
                             </div>
 
                             <div>
-                              <label className="block text-[11px] text-zinc-400 mb-1">
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                                 Previsão de Retorno / Alta
                               </label>
                               <input
                                 type="date"
                                 value={editPrevisao}
                                 onChange={(e) => setEditPrevisao(e.target.value)}
-                                className="w-full rounded-lg bg-zinc-900 border border-zinc-700 p-2 text-xs text-white"
+                                className="w-full rounded-xl bg-white border border-slate-300 p-2 text-xs text-[#0A253A]"
                               />
                             </div>
 
                             <div>
-                              <label className="block text-[11px] text-zinc-400 mb-1">
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                                 Exercícios Prescritos (visível para o atleta)
                               </label>
                               <textarea
@@ -683,14 +709,14 @@ export default function LesoesPage() {
                                 value={editProtocolo}
                                 onChange={(e) => setEditProtocolo(e.target.value)}
                                 placeholder="Ex: 3x15 isometria quadríceps + mobilidade tornozelo antes do treino..."
-                                className="w-full rounded-lg bg-zinc-900 border border-zinc-700 p-2 text-xs text-white"
+                                className="w-full rounded-xl bg-white border border-slate-300 p-2 text-xs text-[#0A253A]"
                               />
                             </div>
 
                             <button
                               type="button"
                               onClick={() => salvarAtualizacaoClinica(lesao.id)}
-                              className="w-full bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold py-2 rounded-lg"
+                              className="w-full bg-[#061F33] hover:bg-[#0B3554] text-white text-xs font-bold py-2 rounded-xl"
                             >
                               Salvar Alterações RTP
                             </button>
@@ -699,14 +725,14 @@ export default function LesoesPage() {
                           {/* BLOCO B: REGISTRAR NOVA SESSÃO DE FISIOTERAPIA */}
                           <form
                             onSubmit={(e) => registrarEvolucaoSessao(e, lesao.id)}
-                            className="bg-zinc-800/40 border border-zinc-700/60 rounded-xl p-4 space-y-3"
+                            className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3"
                           >
-                            <h4 className="text-xs font-bold uppercase text-amber-400">
+                            <h4 className="text-xs font-extrabold uppercase text-[#D97706]">
                               2. Registrar Atendimento / Evolução
                             </h4>
 
                             <div>
-                              <label className="block text-[11px] text-zinc-400 mb-1">
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                                 Escala de Dor Atual — EVA (0 = sem dor, 10 = dor máxima)
                               </label>
                               <input
@@ -716,12 +742,12 @@ export default function LesoesPage() {
                                 required
                                 value={evaDor}
                                 onChange={(e) => setEvaDor(Number(e.target.value))}
-                                className="w-full rounded-lg bg-zinc-900 border border-zinc-700 p-2 text-xs text-white"
+                                className="w-full rounded-xl bg-white border border-slate-300 p-2 text-xs text-[#0A253A]"
                               />
                             </div>
 
                             <div>
-                              <label className="block text-[11px] text-zinc-400 mb-1">
+                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                                 Conduta Realizada & Evolução Funcional
                               </label>
                               <textarea
@@ -730,14 +756,14 @@ export default function LesoesPage() {
                                 value={condutaClinica}
                                 onChange={(e) => setCondutaClinica(e.target.value)}
                                 placeholder="Ex: Liberação miofascial, eletroterapia, teste de apoio unipodal sem dor..."
-                                className="w-full rounded-lg bg-zinc-900 border border-zinc-700 p-2 text-xs text-white"
+                                className="w-full rounded-xl bg-white border border-slate-300 p-2 text-xs text-[#0A253A]"
                               />
                             </div>
 
                             <button
                               type="submit"
                               disabled={salvandoEvolucao}
-                              className="w-full bg-amber-600 hover:bg-amber-500 text-xs font-bold py-2 rounded-lg"
+                              className="w-full bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] text-xs font-extrabold py-2 rounded-xl"
                             >
                               {salvandoEvolucao ? 'Registrando...' : '+ Adicionar Evolução'}
                             </button>
@@ -747,11 +773,11 @@ export default function LesoesPage() {
 
                       {/* LINHA DO TEMPO DE EVOLUÇÕES CLÍNICAS */}
                       <div className="space-y-2">
-                        <h4 className="text-xs font-bold uppercase text-zinc-400">
+                        <h4 className="text-xs font-extrabold uppercase text-slate-500">
                           Histórico de Atendimentos ({evolucoes.length})
                         </h4>
                         {evolucoes.length === 0 ? (
-                          <p className="text-xs text-zinc-500">
+                          <p className="text-xs text-slate-500">
                             Nenhuma sessão de evolução registrada ainda.
                           </p>
                         ) : (
@@ -762,10 +788,10 @@ export default function LesoesPage() {
                               return (
                                 <div
                                   key={ev.id}
-                                  className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 text-xs space-y-1"
+                                  className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"
                                 >
                                   <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <span className="font-semibold text-emerald-300">
+                                    <span className="font-bold text-[#0E6BA8]">
                                       📅{' '}
                                       {new Date(
                                         ev.data_atendimento + 'T12:00:00'
@@ -773,12 +799,12 @@ export default function LesoesPage() {
                                       {nomeFisio ? ` • Fisio: ${nomeFisio}` : ''}
                                     </span>
                                     {ev.eva_dor !== null && (
-                                      <span className="px-2 py-0.5 rounded bg-zinc-800 text-amber-300 font-semibold">
+                                      <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">
                                         Dor EVA: {ev.eva_dor}/10
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-zinc-300">{ev.conduta_clinica}</p>
+                                  <p className="text-slate-700">{ev.conduta_clinica}</p>
                                 </div>
                               );
                             })}
@@ -792,7 +818,52 @@ export default function LesoesPage() {
             })
           )}
         </section>
-      </div>
+      </main>
+
+      {/* BARRA DE NAVEGAÇÃO INFERIOR FIXA */}
+      <nav className="fixed bottom-0 inset-x-0 bg-[#061F33] text-white border-t border-white/10 z-40">
+        <div className="max-w-2xl mx-auto grid grid-cols-5 py-2 text-center">
+          <Link
+            href="/"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏠</span>
+            <span className="text-[10px] font-medium">Início</span>
+          </Link>
+
+          <Link
+            href="/calendario"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📅</span>
+            <span className="text-[10px] font-medium">Calendário</span>
+          </Link>
+
+          <Link
+            href="/ranking"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📊</span>
+            <span className="text-[10px] font-medium">Ranking</span>
+          </Link>
+
+          <Link
+            href="/meu-perfil"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏋️</span>
+            <span className="text-[10px] font-medium">PRs</span>
+          </Link>
+
+          <Link
+            href="/lesoes"
+            className="flex flex-col items-center justify-center gap-0.5 text-white"
+          >
+            <span className="text-base leading-none">🩹</span>
+            <span className="text-[10px] font-bold">Lesões</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }

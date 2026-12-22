@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { EscudoJoaca } from '../../components/EscudoJoaca';
 
 type RegistroPR = {
   id: string;
@@ -240,7 +241,11 @@ export default function MeuPerfilPRsPage() {
   }
 
   if (carregando) {
-    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando seu perfil...</div>;
+    return (
+      <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] p-6">
+        Carregando seu perfil...
+      </div>
+    );
   }
 
   const melhoresPorExercicio: Record<string, { atual: RegistroPR; anterior?: RegistroPR }> = {};
@@ -266,52 +271,68 @@ export default function MeuPerfilPRsPage() {
   const cadastroCompleto = Boolean(dataNascimento && cpf && rg && telefoneEmergencia);
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
-          <div>
-            <h1 className="text-xl font-bold text-emerald-400">
-              🪪 Meu Perfil, Documentos & Recordes (PRs)
-            </h1>
-            <p className="text-xs text-zinc-400">
-              {nome} {posicao ? `• ${posicao}` : ''} • Ficha Cadastral e Evolução Física
-            </p>
-          </div>
+    <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] pb-24">
+      {/* CABEÇALHO SUPERIOR ESCURO DO CLUBE */}
+      <header className="bg-[#061F33] text-white px-4 py-3.5 shadow-sm sticky top-0 z-30">
+        <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5">
+            <EscudoJoaca className="w-8 h-9 shrink-0" />
+            <div>
+              <p className="text-sm font-extrabold tracking-wide leading-none uppercase">
+                JOACA RUGBY CLUBE
+              </p>
+              <p className="text-[11px] text-[#93CEEB] mt-0.5">
+                Florianópolis • SC
+              </p>
+            </div>
+          </Link>
+
           <Link
             href="/"
-            className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg transition"
+            className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-xl transition"
           >
             ← Início
           </Link>
-        </header>
+        </div>
+      </header>
+
+      <main className="max-w-2xl mx-auto px-4 pt-5 space-y-4">
+        <div>
+          <h1 className="text-xl font-extrabold text-[#0A253A]">
+            🪪 Meu Perfil, Documentos & Recordes (PRs)
+          </h1>
+          <p className="text-xs text-slate-500">
+            {nome} {posicao ? `• ${posicao}` : ''} • Ficha Cadastral e Evolução Física
+          </p>
+        </div>
 
         {erro && (
-          <p className="text-sm text-red-400 bg-red-950/50 border border-red-800 rounded-lg p-3">
+          <p className="text-xs text-red-700 bg-red-100 border border-red-300 rounded-xl p-3 font-medium">
             {erro}
           </p>
         )}
         {aviso && (
-          <p className="text-sm text-emerald-300 bg-emerald-950/50 border border-emerald-800 rounded-lg p-3">
+          <p className="text-xs text-emerald-800 bg-emerald-100 border border-emerald-300 rounded-xl p-3 font-medium">
             {aviso}
           </p>
         )}
 
         {/* SEÇÃO 1: AUTOATENDIMENTO DE DADOS PESSOAIS & VIAGEM (ANTT / EMERGÊNCIA) */}
-        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+        <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-white">
+              <h2 className="text-base font-extrabold text-[#0A253A]">
                 📋 Meus Dados Pessoais & Lista de Viagem (ANTT)
               </h2>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-slate-500">
                 Mantenha seus documentos atualizados para embarque nos jogos fora e contato de emergência
               </p>
             </div>
             <span
-              className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${
+              className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${
                 cadastroCompleto
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                  : 'bg-amber-100 text-amber-800 border border-amber-300'
               }`}
             >
               {cadastroCompleto ? '✓ Ficha Completa' : '⚠ Faltam documentos'}
@@ -321,7 +342,7 @@ export default function MeuPerfilPRsPage() {
           <form onSubmit={salvarDadosPessoais} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="md:col-span-2">
-                <label className="block text-xs text-zinc-400 mb-1">
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
                   Nome Completo (igual ao documento)
                 </label>
                 <input
@@ -329,64 +350,70 @@ export default function MeuPerfilPRsPage() {
                   required
                   value={nome}
                   onChange={(e) => setNome(e.target.value)}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Data de Nascimento</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Data de Nascimento
+                </label>
                 <input
                   type="date"
                   value={dataNascimento}
                   onChange={(e) => setDataNascimento(e.target.value)}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">CPF</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">CPF</label>
                 <input
                   type="text"
                   value={cpf}
                   onChange={(e) => setCpf(e.target.value)}
                   placeholder="000.000.000-00"
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">RG</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">RG</label>
                 <input
                   type="text"
                   value={rg}
                   onChange={(e) => setRg(e.target.value)}
                   placeholder="Número do RG"
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Telefone Emergência</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Telefone Emergência
+                </label>
                 <input
                   type="text"
                   value={telefoneEmergencia}
                   onChange={(e) => setTelefoneEmergencia(e.target.value)}
                   placeholder="(48) 99999-9999"
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Posição / Peso (kg)</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Posição / Peso (kg)
+                </label>
                 <div className="flex gap-1.5">
                   <input
                     type="text"
                     value={posicao}
                     onChange={(e) => setPosicao(e.target.value)}
                     placeholder="Ex: Asa"
-                    className="w-2/3 rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                    className="w-2/3 rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                   />
                   <input
                     type="number"
@@ -394,7 +421,7 @@ export default function MeuPerfilPRsPage() {
                     value={pesoKg}
                     onChange={(e) => setPesoKg(e.target.value)}
                     placeholder="kg"
-                    className="w-1/3 rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                    className="w-1/3 rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                   />
                 </div>
               </div>
@@ -403,7 +430,7 @@ export default function MeuPerfilPRsPage() {
             <button
               type="submit"
               disabled={salvandoDados}
-              className="bg-emerald-600 hover:bg-emerald-500 font-semibold px-4 py-2.5 rounded-lg text-xs transition"
+              className="bg-[#061F33] hover:bg-[#0B3554] text-white font-bold px-4 py-2.5 rounded-xl text-xs transition"
             >
               {salvandoDados ? 'Salvando dados...' : '✓ Salvar Meus Dados Pessoais'}
             </button>
@@ -412,12 +439,12 @@ export default function MeuPerfilPRsPage() {
 
         {/* QUADRO DE RECORDES PESSOAIS (MELHORES MARCAS ATUAIS) */}
         <section className="space-y-3">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-300">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
             🏆 Minhas Melhores Marcas Atuais (PRs)
           </h2>
 
           {listaMelhores.length === 0 ? (
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-xs text-zinc-400">
+            <div className="bg-white border border-slate-200/70 rounded-2xl p-6 text-center text-xs text-slate-500 shadow-sm">
               Você ainda não anotou nenhum PR. Use o formulário abaixo para registrar seu Supino, Agachamento, Terra ou Bronco Test!
             </div>
           ) : (
@@ -427,32 +454,32 @@ export default function MeuPerfilPRsPage() {
                 return (
                   <div
                     key={atual.exercicio}
-                    className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-1.5"
+                    className="bg-white border border-slate-200/70 rounded-2xl p-4 shadow-sm space-y-1.5"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">
+                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
                         {atual.categoria}
                       </span>
-                      <span className="text-[11px] text-zinc-400">
+                      <span className="text-[11px] text-slate-400">
                         {new Date(atual.data_registro + 'T12:00:00').toLocaleDateString('pt-BR')}
                       </span>
                     </div>
 
-                    <h3 className="text-sm font-bold text-white pt-1">{atual.exercicio}</h3>
+                    <h3 className="text-sm font-extrabold text-[#0A253A] pt-1">{atual.exercicio}</h3>
 
                     <div className="flex items-baseline gap-2">
-                      <span className="text-2xl font-extrabold text-amber-400">
+                      <span className="text-2xl font-extrabold text-[#D97706]">
                         {atual.valor} {atual.unidade}
                       </span>
                       {diff !== null && diff !== 0 && (
-                        <span className="text-[11px] font-semibold text-emerald-400">
+                        <span className="text-[11px] font-bold text-emerald-700">
                           ({diff > 0 ? `+${diff}` : diff} {atual.unidade})
                         </span>
                       )}
                     </div>
 
                     {atual.observacoes && (
-                      <p className="text-[11px] text-zinc-400 truncate">{atual.observacoes}</p>
+                      <p className="text-[11px] text-slate-500 truncate">{atual.observacoes}</p>
                     )}
                   </div>
                 );
@@ -462,17 +489,19 @@ export default function MeuPerfilPRsPage() {
         </section>
 
         {/* FORMULÁRIO PARA REGISTRAR NOVO PR */}
-        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-          <h2 className="text-base font-bold text-white">+ Registrar Nova Marca / PR</h2>
+        <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4">
+          <h2 className="text-base font-extrabold text-[#0A253A]">+ Registrar Nova Marca / PR</h2>
 
           <form onSubmit={salvarNovoPR} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Exercício / Teste</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Exercício / Teste
+                </label>
                 <select
                   value={exercicioSelecionado}
                   onChange={(e) => aoMudarExercicio(e.target.value)}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 >
                   {EXERCICIOS_PADRAO.map((ex) => (
                     <option key={ex.nome} value={ex.nome}>
@@ -485,20 +514,22 @@ export default function MeuPerfilPRsPage() {
 
               {exercicioSelecionado === 'Outro' && (
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Nome do Exercício</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Nome do Exercício
+                  </label>
                   <input
                     type="text"
                     required
                     value={exercicioCustom}
                     onChange={(e) => setExercicioCustom(e.target.value)}
                     placeholder="Ex: Leg Press 45°, Remada Curvada..."
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
                   Carga / Tempo ({unidade})
                 </label>
                 <div className="flex gap-2">
@@ -509,12 +540,12 @@ export default function MeuPerfilPRsPage() {
                     value={valor}
                     onChange={(e) => setValor(e.target.value)}
                     placeholder={unidade === 'kg' ? 'Ex: 100' : 'Ex: 4.50'}
-                    className="flex-1 rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                    className="flex-1 rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                   />
                   <select
                     value={unidade}
                     onChange={(e) => setUnidade(e.target.value)}
-                    className="rounded-lg bg-zinc-800 border border-zinc-700 px-2.5 text-xs text-white"
+                    className="rounded-xl bg-slate-50 border border-slate-300 px-2.5 text-xs text-[#0A253A]"
                   >
                     <option value="kg">kg</option>
                     <option value="reps">reps</option>
@@ -525,19 +556,21 @@ export default function MeuPerfilPRsPage() {
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">Data da Marca</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Data da Marca
+                </label>
                 <input
                   type="date"
                   required
                   value={dataRegistro}
                   onChange={(e) => setDataRegistro(e.target.value)}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs text-zinc-400 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Observações (ex: 1RM, 3 repetições, com cinto...)
               </label>
               <input
@@ -545,14 +578,14 @@ export default function MeuPerfilPRsPage() {
                 value={observacoes}
                 onChange={(e) => setObservacoes(e.target.value)}
                 placeholder="Ex: 1RM limpo, sem ajuda..."
-                className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
               />
             </div>
 
             <button
               type="submit"
               disabled={salvando}
-              className="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2.5 rounded-lg text-xs transition"
+              className="w-full bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] font-extrabold py-2.5 rounded-xl text-xs transition"
             >
               {salvando ? 'Salvando PR...' : 'Salvar Recorde Pessoal'}
             </button>
@@ -560,38 +593,38 @@ export default function MeuPerfilPRsPage() {
         </section>
 
         {/* HISTÓRICO COMPLETO DE EVOLUÇÃO */}
-        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3">
-          <h2 className="text-sm font-bold text-white">
+        <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-3">
+          <h2 className="text-sm font-extrabold text-[#0A253A]">
             Histórico de Evolução ({registros.length} registros)
           </h2>
 
           {registros.length === 0 ? (
-            <p className="text-xs text-zinc-400">Nenhum registro histórico ainda.</p>
+            <p className="text-xs text-slate-500">Nenhum registro histórico ainda.</p>
           ) : (
-            <div className="divide-y divide-zinc-800">
+            <div className="divide-y divide-slate-100">
               {registros.map((r) => (
                 <div
                   key={r.id}
                   className="py-2.5 flex items-center justify-between gap-2 text-xs"
                 >
                   <div>
-                    <span className="font-bold text-white">{r.exercicio}</span>
-                    <span className="text-zinc-400 ml-2">
+                    <span className="font-extrabold text-[#0A253A]">{r.exercicio}</span>
+                    <span className="text-slate-400 ml-2">
                       ({new Date(r.data_registro + 'T12:00:00').toLocaleDateString('pt-BR')})
                     </span>
                     {r.observacoes && (
-                      <p className="text-[11px] text-zinc-400">{r.observacoes}</p>
+                      <p className="text-[11px] text-slate-500">{r.observacoes}</p>
                     )}
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="font-bold text-emerald-400 text-sm">
+                    <span className="font-extrabold text-[#0E6BA8] text-sm">
                       {r.valor} {r.unidade}
                     </span>
                     <button
                       onClick={() => excluirRegistro(r.id)}
                       title="Excluir registro"
-                      className="text-zinc-500 hover:text-red-400 px-1.5"
+                      className="text-slate-400 hover:text-red-600 px-1.5"
                     >
                       ✕
                     </button>
@@ -601,7 +634,52 @@ export default function MeuPerfilPRsPage() {
             </div>
           )}
         </section>
-      </div>
+      </main>
+
+      {/* BARRA DE NAVEGAÇÃO INFERIOR FIXA */}
+      <nav className="fixed bottom-0 inset-x-0 bg-[#061F33] text-white border-t border-white/10 z-40">
+        <div className="max-w-2xl mx-auto grid grid-cols-5 py-2 text-center">
+          <Link
+            href="/"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏠</span>
+            <span className="text-[10px] font-medium">Início</span>
+          </Link>
+
+          <Link
+            href="/calendario"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📅</span>
+            <span className="text-[10px] font-medium">Calendário</span>
+          </Link>
+
+          <Link
+            href="/ranking"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📊</span>
+            <span className="text-[10px] font-medium">Ranking</span>
+          </Link>
+
+          <Link
+            href="/meu-perfil"
+            className="flex flex-col items-center justify-center gap-0.5 text-white"
+          >
+            <span className="text-base leading-none">🏋️</span>
+            <span className="text-[10px] font-bold">PRs</span>
+          </Link>
+
+          <Link
+            href="/lesoes"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🩹</span>
+            <span className="text-[10px] font-medium">Lesões</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }

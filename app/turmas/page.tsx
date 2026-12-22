@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { EscudoJoaca } from '../../components/EscudoJoaca';
 
 type Turma = {
   id: string;
@@ -592,14 +593,23 @@ export default function TurmasPage() {
   }
 
   if (carregando) {
-    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando turmas...</div>;
+    return (
+      <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] p-6">
+        Carregando turmas...
+      </div>
+    );
   }
 
   if (!isStaff) {
     return (
-      <div className="min-h-screen bg-zinc-950 text-white flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <h1 className="text-xl font-bold text-red-400">Área Exclusiva para Professores e Comissão</h1>
-        <Link href="/" className="bg-zinc-800 px-4 py-2 rounded-lg text-sm">
+      <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <h1 className="text-xl font-extrabold text-red-700">
+          Área Exclusiva para Professores e Comissão
+        </h1>
+        <Link
+          href="/"
+          className="bg-[#061F33] text-white px-4 py-2 rounded-xl text-sm font-bold"
+        >
           Voltar para Início
         </Link>
       </div>
@@ -616,51 +626,71 @@ export default function TurmasPage() {
   );
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
-          <div>
-            <h1 className="text-xl font-bold text-emerald-400">Turmas, Alunos & Chamada</h1>
-            <p className="text-xs text-zinc-400">
-              Gestão de Elenco Adulto (Masculino / Feminino) e Frequência Oficial
-            </p>
-          </div>
+    <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] pb-24">
+      {/* CABEÇALHO SUPERIOR ESCURO DO CLUBE */}
+      <header className="bg-[#061F33] text-white px-4 py-3.5 shadow-sm sticky top-0 z-30">
+        <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5">
+            <EscudoJoaca className="w-8 h-9 shrink-0" />
+            <div>
+              <p className="text-sm font-extrabold tracking-wide leading-none uppercase">
+                JOACA RUGBY CLUBE
+              </p>
+              <p className="text-[11px] text-[#93CEEB] mt-0.5">
+                Florianópolis • SC
+              </p>
+            </div>
+          </Link>
+
           <div className="flex items-center gap-2">
             <Link
               href="/relatorios"
-              className="text-xs bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 px-3 py-2 rounded-lg transition"
+              className="text-xs bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] font-extrabold px-3 py-1.5 rounded-xl transition"
             >
               📊 Relatórios
             </Link>
             <Link
               href="/"
-              className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg transition"
+              className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-xl transition"
             >
               ← Início
             </Link>
           </div>
-        </header>
+        </div>
+      </header>
+
+      <main className="max-w-2xl mx-auto px-4 pt-5 space-y-4">
+        <div>
+          <h1 className="text-xl font-extrabold text-[#0A253A]">
+            Turmas, Alunos & Chamada
+          </h1>
+          <p className="text-xs text-slate-500">
+            Gestão de Elenco Adulto (Masculino / Feminino) e Frequência Oficial
+          </p>
+        </div>
 
         {erro && (
-          <p className="text-sm text-red-400 bg-red-950/50 border border-red-800 rounded-lg p-3">
+          <p className="text-xs text-red-700 bg-red-100 border border-red-300 rounded-xl p-3 font-medium">
             {erro}
           </p>
         )}
         {aviso && (
-          <p className="text-sm text-emerald-300 bg-emerald-950/50 border border-emerald-800 rounded-lg p-3">
+          <p className="text-xs text-emerald-800 bg-emerald-100 border border-emerald-300 rounded-xl p-3 font-medium">
             {aviso}
           </p>
         )}
 
         {/* SEÇÃO 1: SELETOR E CRIAÇÃO DE TURMAS */}
-        <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+        <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex-1 min-w-[220px]">
-              <label className="block text-xs text-zinc-400 mb-1">Turma Ativa</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Turma Ativa
+              </label>
               <select
                 value={turmaSelecionadaId}
                 onChange={(e) => setTurmaSelecionadaId(e.target.value)}
-                className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-sm text-white"
+                className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A]"
               >
                 {turmas.length === 0 && <option value="">Nenhuma turma cadastrada</option>}
                 {turmas.map((t) => (
@@ -673,14 +703,14 @@ export default function TurmasPage() {
 
             <button
               onClick={() => setMostrarFormTurma(!mostrarFormTurma)}
-              className="bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold px-4 py-2.5 rounded-lg self-end transition"
+              className="bg-[#061F33] hover:bg-[#0B3554] text-white text-xs font-bold px-4 py-2.5 rounded-xl self-end transition"
             >
               {mostrarFormTurma ? 'Cancelar' : '+ Nova Turma'}
             </button>
           </div>
 
           {mostrarFormTurma && (
-            <form onSubmit={criarTurma} className="pt-4 border-t border-zinc-800 space-y-3">
+            <form onSubmit={criarTurma} className="pt-4 border-t border-slate-200 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <input
                   type="text"
@@ -688,12 +718,12 @@ export default function TurmasPage() {
                   value={nomeTurma}
                   onChange={(e) => setNomeTurma(e.target.value)}
                   placeholder="Nome da Turma (Ex: Adulto Masculino)"
-                  className="rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
+                  className="rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A]"
                 />
                 <select
                   value={categoriaTurma}
                   onChange={(e) => setCategoriaTurma(e.target.value)}
-                  className="rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
+                  className="rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A]"
                 >
                   <option value="adulto_masculino">Adulto Masculino</option>
                   <option value="adulto_feminino">Adulto Feminino</option>
@@ -708,27 +738,27 @@ export default function TurmasPage() {
                   value={localTurma}
                   onChange={(e) => setLocalTurma(e.target.value)}
                   placeholder="Local Padrão"
-                  className="rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
+                  className="rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A]"
                 />
                 <input
                   type="text"
                   value={horariosTurma}
                   onChange={(e) => setHorariosTurma(e.target.value)}
                   placeholder="Dias e Horários"
-                  className="rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
+                  className="rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A]"
                 />
                 <input
                   type="text"
                   value={projetoTurma}
                   onChange={(e) => setProjetoTurma(e.target.value)}
                   placeholder="Projeto (Ex: PIE Alto Rendimento)"
-                  className="rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-sm text-white"
+                  className="rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A]"
                 />
               </div>
 
               <button
                 type="submit"
-                className="bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold px-4 py-2 rounded-lg"
+                className="bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] text-xs font-extrabold px-4 py-2 rounded-xl"
               >
                 Salvar Turma
               </button>
@@ -739,27 +769,27 @@ export default function TurmasPage() {
         {turmaSelecionadaId && (
           <>
             {/* SEÇÃO 2: CADASTRAR ALUNOS NA TURMA */}
-            <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-              <h2 className="text-base font-semibold">
+            <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4">
+              <h2 className="text-base font-extrabold text-[#0A253A]">
                 Atletas da Turma ({alunosDaTurma.length})
               </h2>
 
               {/* SELEÇÃO EM LOTE DE ATLETAS CADASTRADOS NO APP SEM TURMA */}
               {atletasSemTurmaApp.length > 0 && (
-                <div className="bg-zinc-800/50 border border-zinc-700/80 rounded-xl p-3.5 space-y-3">
+                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-xs font-bold text-emerald-400">
+                      <h3 className="text-xs font-extrabold text-emerald-800">
                         👥 Atletas cadastrados no app sem turma ({atletasSemTurmaApp.length})
                       </h3>
-                      <p className="text-[11px] text-zinc-400">
+                      <p className="text-[11px] text-slate-600">
                         Marque os atletas abaixo para adicioná-los a esta turma de uma vez só
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={selecionarTodosSemTurma}
-                      className="text-[11px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 px-2.5 py-1 rounded-lg text-zinc-200 transition"
+                      className="text-[11px] bg-white hover:bg-slate-50 border border-slate-300 px-2.5 py-1 rounded-lg text-[#0A253A] font-semibold transition"
                     >
                       {selecionadosLote.length === atletasSemTurmaApp.length
                         ? 'Desmarcar todos'
@@ -767,23 +797,23 @@ export default function TurmasPage() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
                     {atletasSemTurmaApp.map((atleta) => {
                       const marcado = selecionadosLote.includes(atleta.profile_id);
                       return (
                         <label
                           key={atleta.profile_id}
-                          className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer text-xs transition ${
+                          className={`flex items-center gap-2 p-2 rounded-xl border cursor-pointer text-xs transition ${
                             marcado
-                              ? 'bg-emerald-950/60 border-emerald-500 text-white'
-                              : 'bg-zinc-900/80 border-zinc-700/70 text-zinc-300 hover:border-zinc-500'
+                              ? 'bg-emerald-100 border-emerald-500 text-[#0A253A] font-semibold'
+                              : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
                           }`}
                         >
                           <input
                             type="checkbox"
                             checked={marcado}
                             onChange={() => alternarSelecaoLote(atleta.profile_id)}
-                            className="accent-emerald-500 w-3.5 h-3.5 rounded shrink-0"
+                            className="accent-emerald-600 w-3.5 h-3.5 rounded shrink-0"
                           />
                           <span className="truncate">
                             <strong>{atleta.nome_completo}</strong>
@@ -799,7 +829,7 @@ export default function TurmasPage() {
                       type="button"
                       disabled={selecionadosLote.length === 0 || salvandoLote}
                       onClick={vincularSelecionadosEmLote}
-                      className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold px-3.5 py-2 rounded-lg transition"
+                      className="bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold px-3.5 py-2 rounded-xl transition"
                     >
                       {salvandoLote
                         ? 'Adicionando...'
@@ -811,7 +841,7 @@ export default function TurmasPage() {
 
               <form
                 onSubmit={cadastrarEVincularAluno}
-                className="grid grid-cols-1 md:grid-cols-4 gap-3 bg-zinc-800/40 p-3 rounded-xl"
+                className="grid grid-cols-1 md:grid-cols-4 gap-2.5 bg-slate-50 border border-slate-200 p-3 rounded-xl"
               >
                 <input
                   type="text"
@@ -819,27 +849,27 @@ export default function TurmasPage() {
                   value={nomeAluno}
                   onChange={(e) => setNomeAluno(e.target.value)}
                   placeholder="Nome completo do atleta"
-                  className="md:col-span-2 rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-2 text-xs text-white"
+                  className="md:col-span-2 rounded-xl bg-white border border-slate-300 px-3 py-2 text-xs text-[#0A253A]"
                 />
                 <input
                   type="text"
                   value={posicaoAluno}
                   onChange={(e) => setPosicaoAluno(e.target.value)}
                   placeholder="Posição"
-                  className="rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-2 text-xs text-white"
+                  className="rounded-xl bg-white border border-slate-300 px-3 py-2 text-xs text-[#0A253A]"
                 />
                 <div className="flex gap-2">
                   <select
                     value={sexoAluno}
                     onChange={(e) => setSexoAluno(e.target.value)}
-                    className="rounded-lg bg-zinc-800 border border-zinc-700 px-2 py-2 text-xs text-white"
+                    className="rounded-xl bg-white border border-slate-300 px-2 py-2 text-xs text-[#0A253A]"
                   >
                     <option value="M">Masc</option>
                     <option value="F">Fem</option>
                   </select>
                   <button
                     type="submit"
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold px-3 py-2 rounded-lg"
+                    className="flex-1 bg-[#061F33] hover:bg-[#0B3554] text-white text-xs font-bold px-3 py-2 rounded-xl"
                   >
                     + Cadastrar
                   </button>
@@ -848,7 +878,7 @@ export default function TurmasPage() {
 
               {todosAlunos.length > alunosDaTurma.length && (
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="text-zinc-400">Vincular atleta já cadastrado:</span>
+                  <span className="text-slate-500 font-medium">Vincular atleta já cadastrado:</span>
                   <select
                     onChange={(e) => {
                       if (e.target.value) {
@@ -856,7 +886,7 @@ export default function TurmasPage() {
                         e.target.value = '';
                       }
                     }}
-                    className="rounded-lg bg-zinc-800 border border-zinc-700 px-2.5 py-1.5 text-xs text-white"
+                    className="rounded-xl bg-slate-50 border border-slate-300 px-2.5 py-1.5 text-xs text-[#0A253A]"
                   >
                     <option value="">Selecionar atleta...</option>
                     {todosAlunos
@@ -871,11 +901,11 @@ export default function TurmasPage() {
               )}
 
               {alunosDaTurma.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className="flex flex-wrap gap-1.5 pt-1">
                   {alunosDaTurma.map((a) => (
                     <span
                       key={a.id}
-                      className="text-xs bg-zinc-800 border border-zinc-700 px-2.5 py-1 rounded-full text-zinc-200"
+                      className="text-xs bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-full text-[#0A253A] font-medium"
                     >
                       {a.nome_completo}
                       {a.posicao ? ` • ${a.posicao}` : ''}
@@ -886,12 +916,14 @@ export default function TurmasPage() {
             </section>
 
             {/* SEÇÃO 3: CRIAR TREINO E FAZER LISTA DE PRESENÇA */}
-            <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-              <h2 className="text-base font-semibold">Lista de Presença por Treino</h2>
+            <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4">
+              <h2 className="text-base font-extrabold text-[#0A253A]">
+                Lista de Presença por Treino
+              </h2>
 
               <form
                 onSubmit={criarTreinoParaTurma}
-                className="grid grid-cols-1 md:grid-cols-4 gap-3 bg-zinc-800/40 p-3 rounded-xl"
+                className="grid grid-cols-1 md:grid-cols-4 gap-2.5 bg-slate-50 border border-slate-200 p-3 rounded-xl"
               >
                 <input
                   type="text"
@@ -899,7 +931,7 @@ export default function TurmasPage() {
                   value={tituloTreino}
                   onChange={(e) => setTituloTreino(e.target.value)}
                   placeholder="Ex: Treino Tático XV"
-                  className="rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-2 text-xs text-white"
+                  className="rounded-xl bg-white border border-slate-300 px-3 py-2 text-xs text-[#0A253A]"
                 />
                 <input
                   type="text"
@@ -907,34 +939,34 @@ export default function TurmasPage() {
                   value={localTreino}
                   onChange={(e) => setLocalTreino(e.target.value)}
                   placeholder="Local"
-                  className="rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-2 text-xs text-white"
+                  className="rounded-xl bg-white border border-slate-300 px-3 py-2 text-xs text-[#0A253A]"
                 />
                 <input
                   type="datetime-local"
                   required
                   value={dataHoraTreino}
                   onChange={(e) => setDataHoraTreino(e.target.value)}
-                  className="rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-2 text-xs text-white"
+                  className="rounded-xl bg-white border border-slate-300 px-3 py-2 text-xs text-[#0A253A]"
                 />
                 <button
                   type="submit"
-                  className="bg-sky-600 hover:bg-sky-500 text-xs font-semibold px-3 py-2 rounded-lg"
+                  className="bg-[#0E6BA8] hover:bg-[#0A5383] text-white text-xs font-bold px-3 py-2 rounded-xl"
                 >
                   + Novo Treino
                 </button>
               </form>
 
               {treinosDaTurma.length === 0 ? (
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-slate-500">
                   Crie um treino acima para abrir a lista de chamada desta turma.
                 </p>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <select
                       value={treinoSelecionadoId}
                       onChange={(e) => setTreinoSelecionadoId(e.target.value)}
-                      className="flex-1 rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                      className="flex-1 rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A] font-medium"
                     >
                       {treinosDaTurma.map((tr) => (
                         <option key={tr.id} value={tr.id}>
@@ -946,7 +978,7 @@ export default function TurmasPage() {
                     {treinoAtual?.status_treino === 'confirmado' && !modoCorrecao && (
                       <button
                         onClick={() => setModoCorrecao(true)}
-                        className="text-xs bg-amber-600/20 text-amber-300 border border-amber-500/40 px-3 py-2 rounded-lg"
+                        className="text-xs bg-amber-100 text-amber-900 border border-amber-300 font-bold px-3 py-2 rounded-xl"
                       >
                         ✏️ Corrigir Lista
                       </button>
@@ -955,17 +987,17 @@ export default function TurmasPage() {
 
                   {/* FILA DE CHECK-INS TARDIOS (Após lista confirmada) */}
                   {filaTardios.length > 0 && (
-                    <div className="bg-amber-950/30 border border-amber-600/50 rounded-xl p-4 space-y-2">
-                      <h3 className="text-xs font-bold text-amber-300 uppercase">
+                    <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 space-y-2">
+                      <h3 className="text-xs font-extrabold text-amber-800 uppercase">
                         ⏳ Fila de Check-ins Tardios ({filaTardios.length})
                       </h3>
-                      <p className="text-[11px] text-zinc-300">
+                      <p className="text-[11px] text-slate-600">
                         Atletas que registraram check-in após o fechamento da lista:
                       </p>
                       {filaTardios.map((item) => (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between bg-zinc-900/90 p-2.5 rounded-lg text-xs"
+                          className="flex items-center justify-between bg-white border border-amber-200 p-2.5 rounded-xl text-xs"
                         >
                           <span>
                             <strong>{item.alunos_clube?.nome_completo}</strong>
@@ -973,13 +1005,13 @@ export default function TurmasPage() {
                           <div className="flex gap-1.5">
                             <button
                               onClick={() => responderCheckinEspecial(item, true, true)}
-                              className="bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 rounded font-semibold"
+                              className="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg font-bold"
                             >
                               ✓ Aprovar
                             </button>
                             <button
                               onClick={() => responderCheckinEspecial(item, false, true)}
-                              className="bg-red-600/80 hover:bg-red-600 px-2.5 py-1 rounded"
+                              className="bg-red-600 hover:bg-red-500 text-white px-2.5 py-1 rounded-lg font-bold"
                             >
                               Recusar
                             </button>
@@ -990,18 +1022,18 @@ export default function TurmasPage() {
                   )}
 
                   {treinoAtual?.motivo_alteracao && (
-                    <p className="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/50 p-2.5 rounded-lg">
+                    <p className="text-xs text-amber-900 bg-amber-50 border border-amber-300 p-2.5 rounded-xl font-medium">
                       Registro de correção: {treinoAtual.motivo_alteracao}
                     </p>
                   )}
 
                   {/* LISTA PRINCIPAL DOS ATLETAS DA TURMA */}
                   {alunosDaTurma.length === 0 ? (
-                    <p className="text-xs text-zinc-400">
+                    <p className="text-xs text-slate-500">
                       Cadastre os atletas desta turma na seção acima.
                     </p>
                   ) : (
-                    <div className="divide-y divide-zinc-800 border border-zinc-800 rounded-xl overflow-hidden">
+                    <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
                       {alunosDaTurma.map((aluno) => {
                         const reg = chamadas.find((c) => c.aluno_id === aluno.id && !c.is_tardio);
                         const treinoJaPassou =
@@ -1018,24 +1050,26 @@ export default function TurmasPage() {
                             key={aluno.id}
                             className={`p-3 flex flex-wrap items-center justify-between gap-2 transition ${
                               statusAtual === 'presente'
-                                ? 'bg-emerald-950/25'
+                                ? 'bg-emerald-50/70'
                                 : statusAtual === 'ausente' && !reg
-                                ? 'bg-red-950/15'
-                                : 'bg-zinc-900/80'
+                                ? 'bg-red-50/50'
+                                : 'bg-white'
                             }`}
                           >
                             <div>
-                              <div className="flex items-center gap-2">
-                                <p className="text-sm font-medium text-white">{aluno.nome_completo}</p>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="text-sm font-bold text-[#0A253A]">
+                                  {aluno.nome_completo}
+                                </p>
                                 {fezCheckin && (
-                                  <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full">
+                                  <span className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold px-2 py-0.5 rounded-full">
                                     📱 Registrado pelo atleta
                                   </span>
                                 )}
                               </div>
-                              <p className="text-xs text-zinc-400">
+                              <p className="text-xs text-slate-500">
                                 {aluno.posicao || 'Atleta'} •{' '}
-                                <span className="text-zinc-200 font-medium">
+                                <span className="text-[#0A253A] font-bold">
                                   {reg
                                     ? reg.status.toUpperCase()
                                     : treinoJaPassou
@@ -1050,10 +1084,10 @@ export default function TurmasPage() {
                               <button
                                 disabled={listaBloqueada}
                                 onClick={() => marcarChamada(aluno.id, 'presente')}
-                                className={`text-xs px-3 py-1.5 rounded-lg border transition ${
+                                className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
                                   statusAtual === 'presente'
-                                    ? 'bg-emerald-600 border-emerald-500 text-white'
-                                    : 'bg-zinc-800 border-zinc-700 text-zinc-300 disabled:opacity-40'
+                                    ? 'bg-emerald-600 border-emerald-600 text-white'
+                                    : 'bg-slate-50 border-slate-200 text-slate-700 disabled:opacity-40'
                                 }`}
                               >
                                 Presente
@@ -1061,10 +1095,10 @@ export default function TurmasPage() {
                               <button
                                 disabled={listaBloqueada}
                                 onClick={() => marcarChamada(aluno.id, 'justificado')}
-                                className={`text-xs px-3 py-1.5 rounded-lg border transition ${
+                                className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
                                   statusAtual === 'justificado'
-                                    ? 'bg-amber-600 border-amber-500 text-white'
-                                    : 'bg-zinc-800 border-zinc-700 text-zinc-300 disabled:opacity-40'
+                                    ? 'bg-[#F59E0B] border-amber-500 text-[#0A253A]'
+                                    : 'bg-slate-50 border-slate-200 text-slate-700 disabled:opacity-40'
                                 }`}
                               >
                                 Justificado
@@ -1072,10 +1106,10 @@ export default function TurmasPage() {
                               <button
                                 disabled={listaBloqueada}
                                 onClick={() => marcarChamada(aluno.id, 'ausente')}
-                                className={`text-xs px-3 py-1.5 rounded-lg border transition ${
+                                className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
                                   statusAtual === 'ausente'
-                                    ? 'bg-red-600 border-red-500 text-white'
-                                    : 'bg-zinc-800 border-zinc-700 text-zinc-300 disabled:opacity-40'
+                                    ? 'bg-red-600 border-red-600 text-white'
+                                    : 'bg-slate-50 border-slate-200 text-slate-700 disabled:opacity-40'
                                 }`}
                               >
                                 Falta
@@ -1089,18 +1123,18 @@ export default function TurmasPage() {
 
                   {/* ATLETAS DE OUTRA TURMA QUE FIZERAM CHECK-IN NESTE TREINO */}
                   {filaOutraTurma.length > 0 && (
-                    <div className="bg-purple-950/30 border border-purple-600/40 rounded-xl p-4 space-y-2">
-                      <h3 className="text-xs font-bold text-purple-300 uppercase">
+                    <div className="bg-purple-50 border border-purple-200 rounded-xl p-4 space-y-2">
+                      <h3 className="text-xs font-extrabold text-purple-800 uppercase">
                         🔄 Atletas de Outra Turma ({filaOutraTurma.length})
                       </h3>
                       {filaOutraTurma.map((item) => (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between bg-zinc-900/90 p-2.5 rounded-lg text-xs"
+                          className="flex items-center justify-between bg-white border border-purple-200 p-2.5 rounded-xl text-xs"
                         >
                           <div>
                             <strong>{item.alunos_clube?.nome_completo}</strong>
-                            <span className="text-zinc-400 ml-2">
+                            <span className="text-slate-500 ml-2">
                               ({item.validado_professor ? 'Confirmado' : 'Aguardando'})
                             </span>
                           </div>
@@ -1108,13 +1142,13 @@ export default function TurmasPage() {
                             <div className="flex gap-1.5">
                               <button
                                 onClick={() => responderCheckinEspecial(item, true, false)}
-                                className="bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 rounded font-semibold"
+                                className="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded-lg font-bold"
                               >
                                 Confirmar
                               </button>
                               <button
                                 onClick={() => responderCheckinEspecial(item, false, false)}
-                                className="bg-red-600/80 hover:bg-red-600 px-2.5 py-1 rounded"
+                                className="bg-red-600 hover:bg-red-500 text-white px-2.5 py-1 rounded-lg font-bold"
                               >
                                 Recusar
                               </button>
@@ -1130,7 +1164,7 @@ export default function TurmasPage() {
                     <div className="space-y-3 pt-2">
                       {modoCorrecao && (
                         <div>
-                          <label className="block text-xs text-amber-300 mb-1">
+                          <label className="block text-xs font-bold text-amber-800 mb-1">
                             Motivo obrigatório da correção:
                           </label>
                           <input
@@ -1139,14 +1173,14 @@ export default function TurmasPage() {
                             value={motivoCorrecao}
                             onChange={(e) => setMotivoCorrecao(e.target.value)}
                             placeholder="Ex: Atleta chegou após o início, erro de lançamento..."
-                            className="w-full rounded-lg bg-zinc-800 border border-amber-500/50 p-2.5 text-xs text-white"
+                            className="w-full rounded-xl bg-amber-50 border border-amber-300 p-2.5 text-xs text-[#0A253A]"
                           />
                         </div>
                       )}
 
                       <button
                         onClick={confirmarListaTreino}
-                        className="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2.5 rounded-lg text-sm transition"
+                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 rounded-xl text-sm shadow-sm transition"
                       >
                         {modoCorrecao ? 'Salvar Correção e Bloquear Lista' : '✓ Confirmar Lista do Treino'}
                       </button>
@@ -1157,7 +1191,52 @@ export default function TurmasPage() {
             </section>
           </>
         )}
-      </div>
+      </main>
+
+      {/* BARRA DE NAVEGAÇÃO INFERIOR FIXA */}
+      <nav className="fixed bottom-0 inset-x-0 bg-[#061F33] text-white border-t border-white/10 z-40">
+        <div className="max-w-2xl mx-auto grid grid-cols-5 py-2 text-center">
+          <Link
+            href="/"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏠</span>
+            <span className="text-[10px] font-medium">Início</span>
+          </Link>
+
+          <Link
+            href="/calendario"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📅</span>
+            <span className="text-[10px] font-medium">Calendário</span>
+          </Link>
+
+          <Link
+            href="/ranking"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📊</span>
+            <span className="text-[10px] font-medium">Ranking</span>
+          </Link>
+
+          <Link
+            href="/meu-perfil"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏋️</span>
+            <span className="text-[10px] font-medium">PRs</span>
+          </Link>
+
+          <Link
+            href="/lesoes"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🩹</span>
+            <span className="text-[10px] font-medium">Lesões</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }

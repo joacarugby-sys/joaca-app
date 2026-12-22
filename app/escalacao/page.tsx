@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { EscudoJoaca } from '../../components/EscudoJoaca';
 
 type EventoJogo = {
   id: string;
@@ -365,14 +366,23 @@ export default function EscalacaoPage() {
   }
 
   if (carregando) {
-    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando prancheta...</div>;
+    return (
+      <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] p-6">
+        Carregando prancheta...
+      </div>
+    );
   }
 
   if (!isStaff) {
     return (
-      <div className="min-h-screen bg-zinc-950 text-white flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <h1 className="text-xl font-bold text-red-400">Área Exclusiva da Comissão Técnica</h1>
-        <Link href="/" className="bg-zinc-800 px-4 py-2 rounded-lg text-sm">
+      <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <h1 className="text-xl font-extrabold text-red-700">
+          Área Exclusiva da Comissão Técnica
+        </h1>
+        <Link
+          href="/"
+          className="bg-[#061F33] text-white px-4 py-2 rounded-xl text-sm font-bold"
+        >
           Voltar para Início
         </Link>
       </div>
@@ -398,52 +408,68 @@ export default function EscalacaoPage() {
   const jogoAtual = jogos.find((j) => j.id === jogoId);
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8 print:bg-white print:text-black print:p-0">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4 print:hidden">
-          <div>
-            <h1 className="text-xl font-bold text-emerald-400">
-              Dashboard de Jogos, Escalação & Lista de Viagem
-            </h1>
-            <p className="text-xs text-zinc-400">
-              Disponibilidade do Elenco • Súmula XV (23) / Sevens (12) • Manifesto de Passageiros
-            </p>
-          </div>
+    <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] pb-24 print:bg-white print:text-black print:pb-0">
+      {/* CABEÇALHO SUPERIOR ESCURO DO CLUBE */}
+      <header className="bg-[#061F33] text-white px-4 py-3.5 shadow-sm sticky top-0 z-30 print:hidden">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5">
+            <EscudoJoaca className="w-8 h-9 shrink-0" />
+            <div>
+              <p className="text-sm font-extrabold tracking-wide leading-none uppercase">
+                JOACA RUGBY CLUBE
+              </p>
+              <p className="text-[11px] text-[#93CEEB] mt-0.5">
+                Florianópolis • SC
+              </p>
+            </div>
+          </Link>
+
           <div className="flex items-center gap-2">
             <Link
               href="/calendario"
-              className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg transition"
+              className="text-xs bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] font-extrabold px-3 py-1.5 rounded-xl transition"
             >
               📅 Cadastrar Jogos
             </Link>
             <Link
               href="/"
-              className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg transition"
+              className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-xl transition"
             >
               ← Início
             </Link>
           </div>
-        </header>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 pt-5 space-y-4 print:max-w-none print:p-0">
+        <div className="print:hidden">
+          <h1 className="text-xl font-extrabold text-[#0A253A]">
+            Dashboard de Jogos, Escalação & Lista de Viagem
+          </h1>
+          <p className="text-xs text-slate-500">
+            Disponibilidade do Elenco • Súmula XV (23) / Sevens (12) • Manifesto de Passageiros
+          </p>
+        </div>
 
         {erro && (
-          <p className="text-sm text-red-400 bg-red-950/50 border border-red-800 rounded-lg p-3 print:hidden">
+          <p className="text-xs text-red-700 bg-red-100 border border-red-300 rounded-xl p-3 font-medium print:hidden">
             {erro}
           </p>
         )}
         {aviso && (
-          <p className="text-sm text-emerald-300 bg-emerald-950/50 border border-emerald-800 rounded-lg p-3 print:hidden">
+          <p className="text-xs text-emerald-800 bg-emerald-100 border border-emerald-300 rounded-xl p-3 font-medium print:hidden">
             {aviso}
           </p>
         )}
 
         {jogos.length === 0 ? (
-          <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center space-y-3">
-            <p className="text-sm text-zinc-300">
+          <section className="bg-white border border-slate-200/70 rounded-2xl p-6 text-center space-y-3 shadow-sm">
+            <p className="text-sm text-slate-600 font-medium">
               Nenhum jogo cadastrado ainda no calendário do ano.
             </p>
             <Link
               href="/calendario"
-              className="inline-block bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold px-4 py-2 rounded-lg"
+              className="inline-block bg-[#061F33] hover:bg-[#0B3554] text-white text-xs font-bold px-4 py-2.5 rounded-xl"
             >
               + Cadastrar Primeiro Jogo no Calendário
             </Link>
@@ -451,14 +477,16 @@ export default function EscalacaoPage() {
         ) : (
           <>
             {/* SELETOR DE JOGO E MODALIDADE */}
-            <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 print:hidden">
+            <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4 print:hidden">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-xs text-zinc-400 mb-1">Selecione o Jogo</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Selecione o Jogo
+                  </label>
                   <select
                     value={jogoId}
                     onChange={(e) => setJogoId(e.target.value)}
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-sm text-white"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A] font-medium"
                   >
                     {jogos.map((j) => (
                       <option key={j.id} value={j.id}>
@@ -469,15 +497,17 @@ export default function EscalacaoPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Formato da Súmula</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Formato da Súmula
+                  </label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => alterarModalidade('XV')}
-                      className={`py-2.5 px-3 rounded-lg text-xs font-semibold border transition ${
+                      className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
                         modalidade === 'XV'
-                          ? 'bg-emerald-600 border-emerald-500 text-white'
-                          : 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                          ? 'bg-[#061F33] border-[#061F33] text-white shadow-sm'
+                          : 'bg-slate-50 border-slate-200 text-slate-700'
                       }`}
                     >
                       Rugby XV (23)
@@ -485,10 +515,10 @@ export default function EscalacaoPage() {
                     <button
                       type="button"
                       onClick={() => alterarModalidade('Sevens')}
-                      className={`py-2.5 px-3 rounded-lg text-xs font-semibold border transition ${
+                      className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
                         modalidade === 'Sevens'
-                          ? 'bg-amber-600 border-amber-500 font-bold'
-                          : 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                          ? 'bg-[#F59E0B] border-amber-500 text-[#0A253A] shadow-sm'
+                          : 'bg-slate-50 border-slate-200 text-slate-700'
                       }`}
                     >
                       Sevens (12)
@@ -499,48 +529,48 @@ export default function EscalacaoPage() {
             </section>
 
             {/* DASHBOARD DE DISPONIBILIDADE DO ELENCO PARA ESTE JOGO */}
-            <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 print:hidden">
+            <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4 print:hidden">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold">
+                <h2 className="text-base font-extrabold text-[#0A253A]">
                   Disponibilidade do Elenco para este Jogo
                 </h2>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <div className="flex flex-wrap gap-1.5 text-xs font-bold">
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                     ✓ Disponíveis: {disponiveis.length}
                   </span>
-                  <span className="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
                     ? Dúvida: {emDuvida.length}
                   </span>
-                  <span className="px-2.5 py-1 rounded-full bg-red-500/20 text-red-300 border border-red-500/30">
+                  <span className="px-2.5 py-1 rounded-full bg-red-100 text-red-700 border border-red-200">
                     ✕ Indisponíveis: {indisponiveis.length}
                   </span>
-                  <span className="px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300">
+                  <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
                     Sem resposta: {semResposta.length}
                   </span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                <div className="bg-zinc-800/50 border border-zinc-700/60 rounded-xl p-3 space-y-2">
-                  <h3 className="font-bold text-emerald-400 uppercase">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2">
+                  <h3 className="font-extrabold text-emerald-800 uppercase">
                     ✓ Disponíveis ({disponiveis.length})
                   </h3>
                   {disponiveis.length === 0 ? (
-                    <p className="text-zinc-400">Nenhum atleta confirmou disponibilidade.</p>
+                    <p className="text-slate-500">Nenhum atleta confirmou disponibilidade.</p>
                   ) : (
                     <ul className="space-y-1.5">
                       {disponiveis.map((a) => {
                         const lesao = a.profile_id ? profilesLesionados[a.profile_id] : null;
                         return (
                           <li key={a.id} className="flex items-center justify-between">
-                            <span>
+                            <span className="font-medium text-[#0A253A]">
                               {a.nome_completo}{' '}
-                              <span className="text-zinc-400">({a.posicao || '-'})</span>
+                              <span className="text-slate-500">({a.posicao || '-'})</span>
                             </span>
                             {lesao && (
                               <span
                                 title={`Lesão ativa: ${lesao}`}
-                                className="text-[10px] bg-red-600/30 text-red-300 px-1.5 py-0.5 rounded"
+                                className="text-[10px] bg-red-100 text-red-800 border border-red-200 font-bold px-1.5 py-0.5 rounded"
                               >
                                 🩹 Fisio
                               </span>
@@ -552,21 +582,21 @@ export default function EscalacaoPage() {
                   )}
                 </div>
 
-                <div className="bg-zinc-800/50 border border-zinc-700/60 rounded-xl p-3 space-y-2">
-                  <h3 className="font-bold text-amber-400 uppercase">
+                <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2">
+                  <h3 className="font-extrabold text-amber-800 uppercase">
                     ? Em Dúvida ({emDuvida.length})
                   </h3>
                   {emDuvida.length === 0 ? (
-                    <p className="text-zinc-400">Nenhum atleta em dúvida.</p>
+                    <p className="text-slate-500">Nenhum atleta em dúvida.</p>
                   ) : (
                     <ul className="space-y-1.5">
                       {emDuvida.map((a) => {
                         const d = disponibilidades.find((x) => x.aluno_id === a.id);
                         return (
                           <li key={a.id}>
-                            <span className="font-medium">{a.nome_completo}</span>
+                            <span className="font-bold text-[#0A253A]">{a.nome_completo}</span>
                             {d?.observacao && (
-                              <span className="block text-[11px] text-zinc-400">
+                              <span className="block text-[11px] text-slate-600">
                                 Obs: {d.observacao}
                               </span>
                             )}
@@ -577,21 +607,21 @@ export default function EscalacaoPage() {
                   )}
                 </div>
 
-                <div className="bg-zinc-800/50 border border-zinc-700/60 rounded-xl p-3 space-y-2">
-                  <h3 className="font-bold text-red-400 uppercase">
+                <div className="bg-red-50/70 border border-red-200 rounded-xl p-3 space-y-2">
+                  <h3 className="font-extrabold text-red-800 uppercase">
                     ✕ Indisponíveis ({indisponiveis.length})
                   </h3>
                   {indisponiveis.length === 0 ? (
-                    <p className="text-zinc-400">Nenhuma baixa informada.</p>
+                    <p className="text-slate-500">Nenhuma baixa informada.</p>
                   ) : (
                     <ul className="space-y-1.5">
                       {indisponiveis.map((a) => {
                         const d = disponibilidades.find((x) => x.aluno_id === a.id);
                         return (
                           <li key={a.id}>
-                            <span className="font-medium">{a.nome_completo}</span>
+                            <span className="font-bold text-[#0A253A]">{a.nome_completo}</span>
                             {d?.observacao && (
-                              <span className="block text-[11px] text-zinc-400">
+                              <span className="block text-[11px] text-slate-600">
                                 Motivo: {d.observacao}
                               </span>
                             )}
@@ -605,43 +635,46 @@ export default function EscalacaoPage() {
             </section>
 
             {/* PRANCHETA DE ESCALAÇÃO / LISTA DE PASSAGEIROS */}
-            <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-5 print:bg-white print:text-black print:border-zinc-300">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 print:border-zinc-400 pb-4">
+            <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-5 print:border-zinc-300 print:shadow-none">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 print:border-zinc-400 pb-4">
                 <div>
-                  <h2 className="text-lg font-bold text-white print:text-black">
+                  <h2 className="text-lg font-extrabold text-[#0A253A] print:text-black">
                     {modoListaViagem
                       ? `Lista de Passageiros (ANTT/FESPORTE) — ${jogoAtual?.titulo}`
                       : `Súmula de Escalação — ${jogoAtual?.titulo} (${modalidade})`}
                   </h2>
-                  <p className="text-xs text-zinc-400 print:text-zinc-700">
+                  <p className="text-xs text-slate-500 print:text-zinc-700">
                     {jogoAtual && new Date(jogoAtual.data_hora).toLocaleString('pt-BR')} •{' '}
-                    {jogoAtual?.local} • Convocados: <strong>{totalEscalados}/{slots.length}</strong>
+                    {jogoAtual?.local} • Convocados:{' '}
+                    <strong className="text-[#0A253A]">
+                      {totalEscalados}/{slots.length}
+                    </strong>
                   </p>
                 </div>
 
                 <div className="flex flex-wrap gap-2 print:hidden">
                   <button
                     onClick={() => setModoListaViagem(!modoListaViagem)}
-                    className="text-xs bg-amber-600 hover:bg-amber-500 font-bold px-3 py-2 rounded-lg"
+                    className="text-xs bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] font-extrabold px-3 py-2 rounded-xl transition"
                   >
                     🚌 {modoListaViagem ? 'Voltar p/ Súmula' : 'Lista de Passageiros'}
                   </button>
                   <button
                     onClick={copiarEscalacaoWhatsApp}
-                    className="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-2 rounded-lg"
+                    className="text-xs bg-slate-100 hover:bg-slate-200 text-[#0A253A] font-bold border border-slate-200 px-3 py-2 rounded-xl transition"
                   >
                     📋 Copiar WhatsApp
                   </button>
                   <button
                     onClick={() => window.print()}
-                    className="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-2 rounded-lg"
+                    className="text-xs bg-slate-100 hover:bg-slate-200 text-[#0A253A] font-bold border border-slate-200 px-3 py-2 rounded-xl transition"
                   >
                     🖨️ Imprimir
                   </button>
                   <button
                     onClick={salvarEscalacao}
                     disabled={salvando}
-                    className="text-xs bg-emerald-600 hover:bg-emerald-500 font-semibold px-4 py-2 rounded-lg"
+                    className="text-xs bg-[#061F33] hover:bg-[#0B3554] text-white font-bold px-4 py-2 rounded-xl transition"
                   >
                     {salvando ? 'Salvando...' : '✓ Salvar Escalação'}
                   </button>
@@ -651,26 +684,26 @@ export default function EscalacaoPage() {
               {modoListaViagem ? (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs text-zinc-300 print:text-zinc-700">
+                    <p className="text-xs text-slate-600 print:text-zinc-700">
                       Relação nominal dos <strong>{totalEscalados} atletas convocados</strong> para embarque (ANTT / Prestação de Contas FESPORTE). Os dados preenchidos ficam salvos automaticamente no cadastro do atleta.
                     </p>
                     <button
                       onClick={exportarListaPassageirosCSV}
-                      className="text-xs bg-emerald-600 hover:bg-emerald-500 font-semibold px-3 py-2 rounded-lg print:hidden"
+                      className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-xl print:hidden"
                     >
                       📥 Baixar CSV Ônibus
                     </button>
                   </div>
 
                   {totalEscalados === 0 ? (
-                    <p className="text-xs text-zinc-400 py-4 text-center">
+                    <p className="text-xs text-slate-500 py-4 text-center">
                       Nenhum atleta escalado ainda. Volte para a súmula e selecione os convocados.
                     </p>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs text-left border-collapse">
                         <thead>
-                          <tr className="border-b border-zinc-700 print:border-zinc-400 text-zinc-300 print:text-black">
+                          <tr className="border-b border-slate-300 print:border-zinc-400 text-[#0A253A] bg-slate-50">
                             <th className="py-2 px-2">#</th>
                             <th className="py-2 px-2">Nome Completo</th>
                             <th className="py-2 px-2">Data Nasc.</th>
@@ -679,7 +712,7 @@ export default function EscalacaoPage() {
                             <th className="py-2 px-2">Tel. Emergência</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-zinc-800 print:divide-zinc-300">
+                        <tbody className="divide-y divide-slate-200 print:divide-zinc-300">
                           {slots
                             .filter((s) => s.aluno_id !== '')
                             .map((s) => {
@@ -687,8 +720,8 @@ export default function EscalacaoPage() {
                               if (!at) return null;
                               return (
                                 <tr key={s.numero}>
-                                  <td className="py-2 px-2 font-bold">{s.numero}</td>
-                                  <td className="py-2 px-2 font-medium">{at.nome_completo}</td>
+                                  <td className="py-2 px-2 font-extrabold">{s.numero}</td>
+                                  <td className="py-2 px-2 font-bold">{at.nome_completo}</td>
                                   <td className="py-2 px-2">
                                     <input
                                       type="date"
@@ -700,7 +733,7 @@ export default function EscalacaoPage() {
                                           e.target.value
                                         )
                                       }
-                                      className="bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-xs w-32 print:hidden"
+                                      className="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs w-32 text-[#0A253A] print:hidden"
                                     />
                                     <span className="hidden print:inline">
                                       {formatarDataBR(at.data_nascimento) || '—'}
@@ -714,7 +747,7 @@ export default function EscalacaoPage() {
                                         atualizarDocumentoAtleta(at.id, 'cpf', e.target.value)
                                       }
                                       placeholder="000.000.000-00"
-                                      className="bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-xs w-32 print:hidden"
+                                      className="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs w-32 text-[#0A253A] print:hidden"
                                     />
                                     <span className="hidden print:inline">{at.cpf || '—'}</span>
                                   </td>
@@ -726,7 +759,7 @@ export default function EscalacaoPage() {
                                         atualizarDocumentoAtleta(at.id, 'rg', e.target.value)
                                       }
                                       placeholder="RG"
-                                      className="bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-xs w-28 print:hidden"
+                                      className="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs w-28 text-[#0A253A] print:hidden"
                                     />
                                     <span className="hidden print:inline">{at.rg || '—'}</span>
                                   </td>
@@ -742,7 +775,7 @@ export default function EscalacaoPage() {
                                         )
                                       }
                                       placeholder="(48) 99999-9999"
-                                      className="bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-xs w-36 print:hidden"
+                                      className="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs w-36 text-[#0A253A] print:hidden"
                                     />
                                     <span className="hidden print:inline">
                                       {at.telefone_emergencia || '—'}
@@ -760,7 +793,7 @@ export default function EscalacaoPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* TITULARES (1 a 15 no XV | 1 a 7 no Sevens) */}
                   <div className="space-y-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400 print:text-black">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 print:text-black">
                       Titulares (1 a {totalTitulares})
                     </h3>
                     <div className="space-y-2">
@@ -771,19 +804,19 @@ export default function EscalacaoPage() {
                           return (
                             <div
                               key={slot.numero}
-                              className="flex items-center gap-2 bg-zinc-800/50 print:bg-zinc-100 border border-zinc-700/60 print:border-zinc-300 rounded-lg p-2"
+                              className="flex items-center gap-2 bg-slate-50 print:bg-zinc-100 border border-slate-200 print:border-zinc-300 rounded-xl p-2"
                             >
-                              <span className="w-7 text-center font-bold text-xs bg-emerald-600 print:bg-black text-white rounded py-1">
+                              <span className="w-7 text-center font-extrabold text-xs bg-[#061F33] print:bg-black text-white rounded-lg py-1">
                                 {slot.numero}
                               </span>
                               <div className="flex-1 min-w-0">
-                                <p className="text-[10px] text-zinc-400 print:text-zinc-600 truncate">
+                                <p className="text-[10px] font-semibold text-slate-500 print:text-zinc-600 truncate">
                                   {mapaPosicoes[slot.numero]}
                                 </p>
                                 <select
                                   value={slot.aluno_id}
                                   onChange={(e) => atualizarSlot(slot.numero, e.target.value)}
-                                  className="w-full bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-white print:hidden"
+                                  className="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs text-[#0A253A] font-medium print:hidden"
                                 >
                                   <option value="">-- Selecionar atleta --</option>
                                   {alunos.map((a) => {
@@ -814,10 +847,10 @@ export default function EscalacaoPage() {
                                 type="button"
                                 title="Marcar como Capitão"
                                 onClick={() => alternarCapitao(slot.numero)}
-                                className={`text-[10px] font-bold px-2 py-1 rounded border print:hidden ${
+                                className={`text-[10px] font-extrabold px-2 py-1 rounded-lg border print:hidden ${
                                   slot.capitao
-                                    ? 'bg-amber-600 border-amber-500'
-                                    : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+                                    ? 'bg-[#F59E0B] border-amber-500 text-[#0A253A]'
+                                    : 'bg-white border-slate-300 text-slate-500'
                                 }`}
                               >
                                 (C)
@@ -830,7 +863,7 @@ export default function EscalacaoPage() {
 
                   {/* RESERVAS / SUPLENTES (16 a 23 no XV | 8 a 12 no Sevens) */}
                   <div className="space-y-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-amber-400 print:text-black">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-amber-700 print:text-black">
                       Suplentes / Banco ({totalTitulares + 1} a {slots.length})
                     </h3>
                     <div className="space-y-2">
@@ -841,19 +874,19 @@ export default function EscalacaoPage() {
                           return (
                             <div
                               key={slot.numero}
-                              className="flex items-center gap-2 bg-zinc-800/50 print:bg-zinc-100 border border-zinc-700/60 print:border-zinc-300 rounded-lg p-2"
+                              className="flex items-center gap-2 bg-slate-50 print:bg-zinc-100 border border-slate-200 print:border-zinc-300 rounded-xl p-2"
                             >
-                              <span className="w-7 text-center font-bold text-xs bg-zinc-700 print:bg-zinc-800 text-white rounded py-1">
+                              <span className="w-7 text-center font-extrabold text-xs bg-slate-600 print:bg-zinc-800 text-white rounded-lg py-1">
                                 {slot.numero}
                               </span>
                               <div className="flex-1 min-w-0">
-                                <p className="text-[10px] text-zinc-400 print:text-zinc-600 truncate">
+                                <p className="text-[10px] font-semibold text-slate-500 print:text-zinc-600 truncate">
                                   {mapaPosicoes[slot.numero]}
                                 </p>
                                 <select
                                   value={slot.aluno_id}
                                   onChange={(e) => atualizarSlot(slot.numero, e.target.value)}
-                                  className="w-full bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs text-white print:hidden"
+                                  className="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs text-[#0A253A] font-medium print:hidden"
                                 >
                                   <option value="">-- Selecionar reserva --</option>
                                   {alunos.map((a) => {
@@ -884,10 +917,10 @@ export default function EscalacaoPage() {
                                 type="button"
                                 title="Marcar como Capitão"
                                 onClick={() => alternarCapitao(slot.numero)}
-                                className={`text-[10px] font-bold px-2 py-1 rounded border print:hidden ${
+                                className={`text-[10px] font-extrabold px-2 py-1 rounded-lg border print:hidden ${
                                   slot.capitao
-                                    ? 'bg-amber-600 border-amber-500'
-                                    : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+                                    ? 'bg-[#F59E0B] border-amber-500 text-[#0A253A]'
+                                    : 'bg-white border-slate-300 text-slate-500'
                                 }`}
                               >
                                 (C)
@@ -902,7 +935,52 @@ export default function EscalacaoPage() {
             </section>
           </>
         )}
-      </div>
+      </main>
+
+      {/* BARRA DE NAVEGAÇÃO INFERIOR FIXA */}
+      <nav className="fixed bottom-0 inset-x-0 bg-[#061F33] text-white border-t border-white/10 z-40 print:hidden">
+        <div className="max-w-2xl mx-auto grid grid-cols-5 py-2 text-center">
+          <Link
+            href="/"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏠</span>
+            <span className="text-[10px] font-medium">Início</span>
+          </Link>
+
+          <Link
+            href="/calendario"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📅</span>
+            <span className="text-[10px] font-medium">Calendário</span>
+          </Link>
+
+          <Link
+            href="/ranking"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📊</span>
+            <span className="text-[10px] font-medium">Ranking</span>
+          </Link>
+
+          <Link
+            href="/meu-perfil"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏋️</span>
+            <span className="text-[10px] font-medium">PRs</span>
+          </Link>
+
+          <Link
+            href="/lesoes"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🩹</span>
+            <span className="text-[10px] font-medium">Lesões</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }

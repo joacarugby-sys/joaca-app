@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { EscudoJoaca } from '../../components/EscudoJoaca';
 
 type PerfilAtleta = {
   id: string;
@@ -359,23 +360,32 @@ export default function PainelStaffPage() {
   }
 
   function badgeSaude(status: string) {
-    if (status === 'lesionado') return 'bg-red-500/20 text-red-300 border-red-500/40';
-    if (status === 'observacao') return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
-    return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+    if (status === 'lesionado') return 'bg-red-100 text-red-800 border-red-300';
+    if (status === 'observacao') return 'bg-amber-100 text-amber-800 border-amber-300';
+    return 'bg-emerald-100 text-emerald-800 border-emerald-300';
   }
 
   if (carregando) {
-    return <div className="min-h-screen bg-zinc-950 text-white p-6">Carregando painel técnico...</div>;
+    return (
+      <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] p-6">
+        Carregando painel técnico...
+      </div>
+    );
   }
 
   if (!autorizado) {
     return (
-      <div className="min-h-screen bg-zinc-950 text-white flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <h1 className="text-xl font-bold text-red-400">Acesso Restrito à Comissão Técnica</h1>
-        <p className="text-sm text-zinc-400 max-w-md">
+      <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <h1 className="text-xl font-extrabold text-red-700">
+          Acesso Restrito à Comissão Técnica
+        </h1>
+        <p className="text-sm text-slate-600 max-w-md">
           Esta área é exclusiva para treinadores, fisioterapeutas e administradores do Joaca Rugby Clube.
         </p>
-        <Link href="/" className="bg-zinc-800 hover:bg-zinc-700 px-4 py-2 rounded-lg text-sm">
+        <Link
+          href="/"
+          className="bg-[#061F33] hover:bg-[#0B3554] text-white px-4 py-2 rounded-xl text-sm font-bold"
+        >
           Voltar para Início
         </Link>
       </div>
@@ -390,111 +400,120 @@ export default function PainelStaffPage() {
   seteDiasAtras.setDate(seteDiasAtras.getDate() - 7);
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8 print:bg-white print:text-black">
-      <div className="max-w-5xl mx-auto space-y-6">
-        {/* Cabeçalho */}
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-4 print:hidden">
-          <div>
-            <h1 className="text-xl font-bold text-emerald-400">
-              Comissão Técnica, Saúde & Gestão PIE
-            </h1>
-            <p className="text-xs text-zinc-400">
-              Controle de Carga (ACWR), Frequência, Psicologia e Dossiê FESPORTE
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] pb-24 print:bg-white print:text-black print:pb-0">
+      {/* CABEÇALHO SUPERIOR ESCURO DO CLUBE */}
+      <header className="bg-[#061F33] text-white px-4 py-3.5 shadow-sm sticky top-0 z-30 print:hidden">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5">
+            <EscudoJoaca className="w-8 h-9 shrink-0" />
+            <div>
+              <p className="text-sm font-extrabold tracking-wide leading-none uppercase">
+                JOACA RUGBY CLUBE
+              </p>
+              <p className="text-[11px] text-[#93CEEB] mt-0.5">
+                Florianópolis • SC
+              </p>
+            </div>
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-1.5">
             <Link
               href="/lesoes"
-              className="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-2 rounded-lg transition"
+              className="text-xs bg-white/10 hover:bg-white/20 text-white px-2.5 py-1.5 rounded-xl transition"
             >
-              🩺 Fisio / RTP
+              🩺 Fisio
             </Link>
             <Link
               href="/escalacao"
-              className="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-2 rounded-lg transition"
+              className="text-xs bg-white/10 hover:bg-white/20 text-white px-2.5 py-1.5 rounded-xl transition"
             >
-              🏉 Escalação & Viagem
-            </Link>
-            <Link
-              href="/calendario"
-              className="text-xs bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-2 rounded-lg transition"
-            >
-              📅 Calendário
+              🏉 Escalação
             </Link>
             <Link
               href="/"
-              className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-2 rounded-lg transition"
+              className="text-xs bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] font-extrabold px-3 py-1.5 rounded-xl transition"
             >
               ← Início
             </Link>
           </div>
-        </header>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 pt-5 space-y-4 print:max-w-none print:p-0">
+        <div className="print:hidden">
+          <h1 className="text-xl font-extrabold text-[#0A253A]">
+            Comissão Técnica, Saúde & Gestão PIE
+          </h1>
+          <p className="text-xs text-slate-500">
+            Controle de Carga (ACWR), Frequência, Psicologia e Dossiê FESPORTE
+          </p>
+        </div>
 
         {/* Resumo Rápido do Elenco */}
-        <div className="grid grid-cols-3 gap-3 print:hidden">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-            <p className="text-xs text-zinc-400">Disponíveis</p>
-            <p className="text-2xl font-bold text-emerald-400 mt-1">{totalDisponiveis}</p>
+        <div className="grid grid-cols-3 gap-2.5 print:hidden">
+          <div className="bg-white border border-slate-200/70 rounded-2xl p-3.5 shadow-sm text-center">
+            <p className="text-[11px] font-bold text-slate-500 uppercase">Disponíveis</p>
+            <p className="text-2xl font-extrabold text-emerald-600 mt-1">{totalDisponiveis}</p>
           </div>
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-            <p className="text-xs text-zinc-400">Em Observação</p>
-            <p className="text-2xl font-bold text-amber-400 mt-1">{totalObservacao}</p>
+          <div className="bg-white border border-slate-200/70 rounded-2xl p-3.5 shadow-sm text-center">
+            <p className="text-[11px] font-bold text-slate-500 uppercase">Em Observação</p>
+            <p className="text-2xl font-extrabold text-amber-600 mt-1">{totalObservacao}</p>
           </div>
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
-            <p className="text-xs text-zinc-400">Lesionados</p>
-            <p className="text-2xl font-bold text-red-400 mt-1">{totalLesionados}</p>
+          <div className="bg-white border border-slate-200/70 rounded-2xl p-3.5 shadow-sm text-center">
+            <p className="text-[11px] font-bold text-slate-500 uppercase">Lesionados</p>
+            <p className="text-2xl font-extrabold text-red-600 mt-1">{totalLesionados}</p>
           </div>
         </div>
 
         {erro && (
-          <p className="text-sm text-red-400 bg-red-950/50 border border-red-800 rounded-lg p-3 print:hidden">
+          <p className="text-xs text-red-700 bg-red-100 border border-red-300 rounded-xl p-3 font-medium print:hidden">
             {erro}
           </p>
         )}
         {aviso && (
-          <p className="text-sm text-emerald-300 bg-emerald-950/50 border border-emerald-800 rounded-lg p-3 print:hidden">
+          <p className="text-xs text-emerald-800 bg-emerald-100 border border-emerald-300 rounded-xl p-3 font-medium print:hidden">
             {aviso}
           </p>
         )}
 
         {/* Navegação por Abas */}
-        <div className="flex flex-wrap gap-2 border-b border-zinc-800 pb-2 print:hidden">
+        <div className="flex flex-wrap gap-2 pb-1 print:hidden">
           <button
             onClick={() => setAbaAtiva('elenco')}
-            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
               abaAtiva === 'elenco'
-                ? 'bg-emerald-600 text-white'
-                : 'bg-zinc-900 text-zinc-400 hover:text-white'
+                ? 'bg-[#061F33] border-[#061F33] text-white shadow-sm'
+                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
             }`}
           >
             📈 Elenco & Carga (ACWR)
           </button>
           <button
             onClick={() => setAbaAtiva('chamada')}
-            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
               abaAtiva === 'chamada'
-                ? 'bg-emerald-600 text-white'
-                : 'bg-zinc-900 text-zinc-400 hover:text-white'
+                ? 'bg-[#061F33] border-[#061F33] text-white shadow-sm'
+                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
             }`}
           >
             📋 Lista de Chamada
           </button>
           <button
             onClick={() => setAbaAtiva('psicologia')}
-            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
               abaAtiva === 'psicologia'
-                ? 'bg-emerald-600 text-white'
-                : 'bg-zinc-900 text-zinc-400 hover:text-white'
+                ? 'bg-[#061F33] border-[#061F33] text-white shadow-sm'
+                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
             }`}
           >
             🧠 Psicologia & Bem-Estar
           </button>
           <button
             onClick={() => setAbaAtiva('dossie')}
-            className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${
               abaAtiva === 'dossie'
-                ? 'bg-amber-600 font-bold'
-                : 'bg-zinc-900 text-zinc-400 hover:text-white'
+                ? 'bg-[#F59E0B] border-amber-500 text-[#0A253A] shadow-sm'
+                : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
             }`}
           >
             📁 Dossiê & Fotos PIE
@@ -504,10 +523,10 @@ export default function PainelStaffPage() {
         {/* ABA 1: ELENCO, CARGA INTERNA (7d) & ÍNDICE ACWR (7d vs 28d) */}
         {abaAtiva === 'elenco' && (
           <section className="space-y-3">
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-slate-600 bg-white border border-slate-200/70 rounded-xl p-3 shadow-sm">
               Monitoramento de carga aguda (7 dias) vs. média crônica (28 dias). Zona ideal ACWR:{' '}
-              <strong>0.80 a 1.30</strong> • Alerta de fadiga:{' '}
-              <strong className="text-red-400">acima de 1.50</strong>.
+              <strong className="text-[#0A253A]">0.80 a 1.30</strong> • Alerta de fadiga:{' '}
+              <strong className="text-red-700">acima de 1.50</strong>.
             </p>
 
             {atletas.map((atleta) => {
@@ -528,20 +547,20 @@ export default function PainelStaffPage() {
               const mediaSemanal28d = carga28d / 4;
               const acwr = mediaSemanal28d > 0 ? carga7d / mediaSemanal28d : 0;
 
-              let acwrBadge = 'bg-zinc-800 text-zinc-400';
+              let acwrBadge = 'bg-slate-100 text-slate-600 border border-slate-200';
               let acwrLabel = 'Sem histórico';
               if (carga7d > 0 || mediaSemanal28d > 0) {
                 if (acwr > 1.5) {
-                  acwrBadge = 'bg-red-600/25 text-red-300 border border-red-500/40';
+                  acwrBadge = 'bg-red-100 text-red-800 border border-red-300';
                   acwrLabel = `⚠️ ACWR ${acwr.toFixed(2)} (Sobrecarga)`;
                 } else if (acwr >= 0.8 && acwr <= 1.3) {
-                  acwrBadge = 'bg-emerald-600/25 text-emerald-300 border border-emerald-500/40';
+                  acwrBadge = 'bg-emerald-100 text-emerald-800 border border-emerald-300';
                   acwrLabel = `✓ ACWR ${acwr.toFixed(2)} (Ideal)`;
                 } else if (acwr > 1.3) {
-                  acwrBadge = 'bg-amber-600/25 text-amber-300 border border-amber-500/40';
+                  acwrBadge = 'bg-amber-100 text-amber-800 border border-amber-300';
                   acwrLabel = `⚡ ACWR ${acwr.toFixed(2)} (Atenção)`;
                 } else {
-                  acwrBadge = 'bg-sky-600/25 text-sky-300 border border-sky-500/40';
+                  acwrBadge = 'bg-sky-100 text-sky-800 border border-sky-300';
                   acwrLabel = `↓ ACWR ${acwr.toFixed(2)} (Baixa)`;
                 }
               }
@@ -549,26 +568,26 @@ export default function PainelStaffPage() {
               return (
                 <div
                   key={atleta.id}
-                  className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  className="bg-white border border-slate-200/70 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-semibold text-white">{atleta.nome_completo}</h3>
+                      <h3 className="font-extrabold text-[#0A253A]">{atleta.nome_completo}</h3>
                       <span
-                        className={`text-[11px] px-2 py-0.5 rounded-full border capitalize ${badgeSaude(
+                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border capitalize ${badgeSaude(
                           atleta.status_saude
                         )}`}
                       >
                         {atleta.status_saude}
                       </span>
-                      <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${acwrBadge}`}>
+                      <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${acwrBadge}`}>
                         {acwrLabel}
                       </span>
                     </div>
-                    <p className="text-xs text-zinc-400 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       {atleta.posicao || 'Posição não informada'} • {atleta.email}
                     </p>
-                    <p className="text-xs text-emerald-400 mt-1.5">
+                    <p className="text-xs text-[#0E6BA8] mt-1.5">
                       7 dias: <strong>{ultimos7.length}</strong> treinos extras •{' '}
                       <strong>{minutos7d} min</strong> • Carga Aguda:{' '}
                       <strong>{carga7d} UA</strong> (Média 28d: {Math.round(mediaSemanal28d)} UA/sem)
@@ -585,7 +604,7 @@ export default function PainelStaffPage() {
                           e.target.value as 'disponivel' | 'observacao' | 'lesionado'
                         )
                       }
-                      className="rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-1.5 text-xs text-white"
+                      className="rounded-xl bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs font-bold text-[#0A253A]"
                     >
                       <option value="disponivel">🟢 Disponível</option>
                       <option value="observacao">🟡 Em Observação</option>
@@ -600,14 +619,16 @@ export default function PainelStaffPage() {
 
         {/* ABA 2: LISTA DE CHAMADA & FREQUÊNCIA */}
         {abaAtiva === 'chamada' && (
-          <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex-1">
-                <label className="block text-xs text-zinc-400 mb-1">Selecione o Evento / Treino</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Selecione o Evento / Treino
+                </label>
                 <select
                   value={eventoSelecionadoId}
                   onChange={(e) => setEventoSelecionadoId(e.target.value)}
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-sm text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A] font-medium"
                 >
                   {eventos.map((ev) => (
                     <option key={ev.id} value={ev.id}>
@@ -618,16 +639,16 @@ export default function PainelStaffPage() {
               </div>
               <button
                 onClick={copiarRelatorioPresenca}
-                className="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold px-4 py-2.5 rounded-lg self-end transition"
+                className="bg-[#061F33] hover:bg-[#0B3554] text-white text-xs font-bold px-4 py-2.5 rounded-xl self-end transition"
               >
                 📋 Copiar Lista (FESPORTE)
               </button>
             </div>
 
             {eventos.length === 0 ? (
-              <p className="text-sm text-zinc-400">Nenhum evento cadastrado ainda.</p>
+              <p className="text-sm text-slate-500">Nenhum evento cadastrado ainda.</p>
             ) : (
-              <div className="divide-y divide-zinc-800">
+              <div className="divide-y divide-slate-100">
                 {atletas.map((atleta) => {
                   const reg = presencas.find(
                     (p) => p.evento_id === eventoSelecionadoId && p.atleta_id === atleta.id
@@ -639,10 +660,10 @@ export default function PainelStaffPage() {
                       className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
                       <div>
-                        <p className="text-sm font-medium text-white">{atleta.nome_completo}</p>
-                        <p className="text-xs text-zinc-400">
+                        <p className="text-sm font-bold text-[#0A253A]">{atleta.nome_completo}</p>
+                        <p className="text-xs text-slate-500">
                           {atleta.posicao || 'Atleta'} • Status:{' '}
-                          <span className="text-zinc-200 font-medium">
+                          <span className="text-[#0A253A] font-bold">
                             {reg ? reg.status : 'Pendente'}
                           </span>
                           {reg?.justificativa ? ` (${reg.justificativa})` : ''}
@@ -652,30 +673,30 @@ export default function PainelStaffPage() {
                       <div className="flex gap-1.5">
                         <button
                           onClick={() => marcarPresencaStaff(atleta.id, 'presente')}
-                          className={`text-xs px-2.5 py-1 rounded border transition ${
+                          className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
                             reg?.status === 'presente'
-                              ? 'bg-emerald-600 border-emerald-500 text-white'
-                              : 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                              ? 'bg-emerald-600 border-emerald-600 text-white'
+                              : 'bg-slate-50 border-slate-200 text-slate-700'
                           }`}
                         >
                           Presente
                         </button>
                         <button
                           onClick={() => marcarPresencaStaff(atleta.id, 'justificado')}
-                          className={`text-xs px-2.5 py-1 rounded border transition ${
+                          className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
                             reg?.status === 'justificado'
-                              ? 'bg-amber-600 border-amber-500 text-white'
-                              : 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                              ? 'bg-[#F59E0B] border-amber-500 text-[#0A253A]'
+                              : 'bg-slate-50 border-slate-200 text-slate-700'
                           }`}
                         >
                           Justificado
                         </button>
                         <button
                           onClick={() => marcarPresencaStaff(atleta.id, 'ausente')}
-                          className={`text-xs px-2.5 py-1 rounded border transition ${
+                          className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition ${
                             reg?.status === 'ausente'
-                              ? 'bg-red-600 border-red-500 text-white'
-                              : 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                              ? 'bg-red-600 border-red-600 text-white'
+                              : 'bg-slate-50 border-slate-200 text-slate-700'
                           }`}
                         >
                           Falta
@@ -691,27 +712,29 @@ export default function PainelStaffPage() {
 
         {/* ABA 3: PSICOLOGIA ESPORTIVA & BEM-ESTAR */}
         {abaAtiva === 'psicologia' && (
-          <div className="space-y-6">
+          <div className="space-y-4">
             <form
               onSubmit={salvarRegistroPsico}
-              className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4"
+              className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4"
             >
               <div>
-                <h2 className="text-base font-bold text-emerald-400">
+                <h2 className="text-base font-extrabold text-[#0A253A]">
                   Novo Registro de Acompanhamento Psicológico
                 </h2>
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-slate-500">
                   Acesso restrito à equipe multidisciplinar (Psicologia / Comissão Técnica)
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Atleta</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Atleta
+                  </label>
                   <select
                     value={psicoAtletaId}
                     onChange={(e) => setPsicoAtletaId(e.target.value)}
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                   >
                     {atletas.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -722,11 +745,13 @@ export default function PainelStaffPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Modalidade de Sessão</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Modalidade de Sessão
+                  </label>
                   <select
                     value={psicoTipo}
                     onChange={(e) => setPsicoTipo(e.target.value)}
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                   >
                     <option value="atendimento_individual">Atendimento Individual</option>
                     <option value="dinamica_grupo">Dinâmica de Grupo / Coesão</option>
@@ -737,42 +762,48 @@ export default function PainelStaffPage() {
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Estresse (1 a 5)</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Estresse (1 a 5)
+                  </label>
                   <input
                     type="number"
                     min={1}
                     max={5}
                     value={psicoEstresse}
                     onChange={(e) => setPsicoEstresse(Number(e.target.value))}
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-xs text-white"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2 text-xs text-[#0A253A]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Sono (1 a 5)</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Sono (1 a 5)
+                  </label>
                   <input
                     type="number"
                     min={1}
                     max={5}
                     value={psicoSono}
                     onChange={(e) => setPsicoSono(Number(e.target.value))}
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-xs text-white"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2 text-xs text-[#0A253A]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Motivação (1 a 5)</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Motivação (1 a 5)
+                  </label>
                   <input
                     type="number"
                     min={1}
                     max={5}
                     value={psicoMotivacao}
                     onChange={(e) => setPsicoMotivacao(Number(e.target.value))}
-                    className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2 text-xs text-white"
+                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2 text-xs text-[#0A253A]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1">
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
                   Parecer / Evolução da Sessão
                 </label>
                 <textarea
@@ -781,23 +812,25 @@ export default function PainelStaffPage() {
                   value={psicoAnotacoes}
                   onChange={(e) => setPsicoAnotacoes(e.target.value)}
                   placeholder="Observações sobre foco competitivo, retorno pós-lesão, controle de ansiedade..."
-                  className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={salvandoPsico}
-                className="w-full bg-emerald-600 hover:bg-emerald-500 font-semibold py-2.5 rounded-lg text-xs"
+                className="w-full bg-[#061F33] hover:bg-[#0B3554] text-white font-bold py-2.5 rounded-xl text-xs"
               >
                 {salvandoPsico ? 'Salvando...' : 'Salvar Registro Psicológico'}
               </button>
             </form>
 
-            <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3">
-              <h3 className="text-sm font-bold text-white">Últimos Atendimentos Registrados</h3>
+            <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-3">
+              <h3 className="text-sm font-extrabold text-[#0A253A]">
+                Últimos Atendimentos Registrados
+              </h3>
               {registrosPsico.length === 0 ? (
-                <p className="text-xs text-zinc-400">Nenhum registro psicológico cadastrado.</p>
+                <p className="text-xs text-slate-500">Nenhum registro psicológico cadastrado.</p>
               ) : (
                 <div className="space-y-2">
                   {registrosPsico.map((r) => {
@@ -805,18 +838,18 @@ export default function PainelStaffPage() {
                     return (
                       <div
                         key={r.id}
-                        className="bg-zinc-800/40 border border-zinc-700/60 rounded-xl p-3 text-xs space-y-1"
+                        className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1"
                       >
                         <div className="flex flex-wrap justify-between gap-2">
-                          <span className="font-bold text-emerald-300">
+                          <span className="font-bold text-[#0E6BA8]">
                             {atleta?.nome_completo || 'Atleta'} • {r.data_registro}
                           </span>
-                          <span className="text-zinc-400">
+                          <span className="text-slate-500 font-medium">
                             Estresse: {r.nivel_estresse}/5 • Sono: {r.qualidade_sono}/5 • Motivação:{' '}
                             {r.motivacao}/5
                           </span>
                         </div>
-                        <p className="text-zinc-300">{r.anotacoes_sigilosas}</p>
+                        <p className="text-slate-700">{r.anotacoes_sigilosas}</p>
                       </div>
                     );
                   })}
@@ -828,14 +861,14 @@ export default function PainelStaffPage() {
 
         {/* ABA 4: DOSSIÊ MENSAL & REGISTRO FOTOGRÁFICO PIE/FESPORTE */}
         {abaAtiva === 'dossie' && (
-          <div className="space-y-6">
-            <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <div className="space-y-4">
+            <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-bold text-white">
+                  <h2 className="text-base font-extrabold text-[#0A253A]">
                     Relatório Técnico Consolidado — Prestação de Contas PIE
                   </h2>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-slate-500">
                     Indicadores quantitativos e evidências fotográficas para o Relatório de Execução
                   </p>
                 </div>
@@ -845,11 +878,11 @@ export default function PainelStaffPage() {
                     type="month"
                     value={mesRef}
                     onChange={(e) => setMesRef(e.target.value)}
-                    className="rounded-lg bg-zinc-800 border border-zinc-700 px-3 py-1.5 text-xs text-white"
+                    className="rounded-xl bg-slate-50 border border-slate-300 px-3 py-1.5 text-xs text-[#0A253A]"
                   />
                   <button
                     onClick={() => window.print()}
-                    className="bg-amber-600 font-bold text-xs px-3 py-2 rounded-lg"
+                    className="bg-[#F59E0B] hover:bg-[#D97706] text-[#0A253A] font-extrabold text-xs px-3 py-2 rounded-xl"
                   >
                     🖨️ Imprimir Dossiê
                   </button>
@@ -857,27 +890,33 @@ export default function PainelStaffPage() {
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="bg-zinc-800/50 border border-zinc-700/60 rounded-xl p-3 text-center">
-                  <p className="text-[11px] text-zinc-400 uppercase">Sessões / Jogos</p>
-                  <p className="text-2xl font-bold text-emerald-400 mt-1">
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                  <p className="text-[11px] font-bold text-slate-500 uppercase">Sessões / Jogos</p>
+                  <p className="text-2xl font-extrabold text-emerald-600 mt-1">
                     {resumoPie.treinosRealizados}
                   </p>
                 </div>
-                <div className="bg-zinc-800/50 border border-zinc-700/60 rounded-xl p-3 text-center">
-                  <p className="text-[11px] text-zinc-400 uppercase">Presenças Validadas</p>
-                  <p className="text-2xl font-bold text-white mt-1">
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                  <p className="text-[11px] font-bold text-slate-500 uppercase">
+                    Presenças Validadas
+                  </p>
+                  <p className="text-2xl font-extrabold text-[#0A253A] mt-1">
                     {resumoPie.presencasValidadas}
                   </p>
                 </div>
-                <div className="bg-zinc-800/50 border border-zinc-700/60 rounded-xl p-3 text-center">
-                  <p className="text-[11px] text-zinc-400 uppercase">Atend. Fisioterapia</p>
-                  <p className="text-2xl font-bold text-amber-400 mt-1">
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                  <p className="text-[11px] font-bold text-slate-500 uppercase">
+                    Atend. Fisioterapia
+                  </p>
+                  <p className="text-2xl font-extrabold text-amber-600 mt-1">
                     {resumoPie.atendimentosFisio}
                   </p>
                 </div>
-                <div className="bg-zinc-800/50 border border-zinc-700/60 rounded-xl p-3 text-center">
-                  <p className="text-[11px] text-zinc-400 uppercase">Atend. Psicologia</p>
-                  <p className="text-2xl font-bold text-sky-400 mt-1">
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                  <p className="text-[11px] font-bold text-slate-500 uppercase">
+                    Atend. Psicologia
+                  </p>
+                  <p className="text-2xl font-extrabold text-[#0E6BA8] mt-1">
                     {resumoPie.atendimentosPsico}
                   </p>
                 </div>
@@ -887,9 +926,9 @@ export default function PainelStaffPage() {
             {/* Formulário de Evidência Fotográfica */}
             <form
               onSubmit={adicionarFotoPie}
-              className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3 print:hidden"
+              className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-3 print:hidden"
             >
-              <h3 className="text-sm font-bold text-emerald-400">
+              <h3 className="text-sm font-extrabold text-[#0A253A]">
                 + Anexar Evidência Fotográfica do Mês (Toca da Coruja / Jogos)
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -899,7 +938,7 @@ export default function PainelStaffPage() {
                   value={fotoTitulo}
                   onChange={(e) => setFotoTitulo(e.target.value)}
                   placeholder="Título (Ex: Treino Tático XV - Toca da Coruja)"
-                  className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 />
                 <input
                   type="url"
@@ -907,7 +946,7 @@ export default function PainelStaffPage() {
                   value={fotoUrl}
                   onChange={(e) => setFotoUrl(e.target.value)}
                   placeholder="Link da foto (Google Drive, Instagram ou URL direta)"
-                  className="rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                  className="rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
                 />
               </div>
               <input
@@ -915,45 +954,45 @@ export default function PainelStaffPage() {
                 value={fotoDesc}
                 onChange={(e) => setFotoDesc(e.target.value)}
                 placeholder="Legenda comprobatória (Ex: Atletas com uniforme oficial do projeto)"
-                className="w-full rounded-lg bg-zinc-800 border border-zinc-700 p-2.5 text-xs text-white"
+                className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-xs text-[#0A253A]"
               />
               <button
                 type="submit"
                 disabled={salvandoFoto}
-                className="bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold px-4 py-2 rounded-lg"
+                className="bg-[#061F33] hover:bg-[#0B3554] text-white text-xs font-bold px-4 py-2.5 rounded-xl"
               >
                 {salvandoFoto ? 'Salvando...' : 'Salvar Evidência no Dossiê'}
               </button>
             </form>
 
             {/* Galeria de Evidências do Mês */}
-            <section className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-3">
-              <h3 className="text-sm font-bold text-white">
+            <section className="bg-white border border-slate-200/70 rounded-2xl p-5 shadow-sm space-y-3">
+              <h3 className="text-sm font-extrabold text-[#0A253A]">
                 Evidências Fotográficas Registradas ({fotosPie.length})
               </h3>
               {fotosPie.length === 0 ? (
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-slate-500">
                   Nenhuma foto vinculada a este mês de referência ainda.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {fotosPie.map((f) => (
                     <div
                       key={f.id}
-                      className="bg-zinc-800/40 border border-zinc-700/60 rounded-xl p-3 space-y-2 text-xs"
+                      className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 text-xs"
                     >
-                      <p className="font-bold text-emerald-300">{f.titulo_atividade}</p>
-                      <p className="text-zinc-400">
+                      <p className="font-extrabold text-[#0A253A]">{f.titulo_atividade}</p>
+                      <p className="text-slate-500">
                         📅 {f.data_atividade} • 📍 {f.local_atividade}
                       </p>
                       {f.descricao_evidencia && (
-                        <p className="text-zinc-300">{f.descricao_evidencia}</p>
+                        <p className="text-slate-700">{f.descricao_evidencia}</p>
                       )}
                       <a
                         href={f.foto_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-block text-amber-400 underline break-all"
+                        className="inline-block text-[#0E6BA8] font-bold underline break-all"
                       >
                         Abrir Arquivo / Evidência ↗
                       </a>
@@ -964,7 +1003,52 @@ export default function PainelStaffPage() {
             </section>
           </div>
         )}
-      </div>
+      </main>
+
+      {/* BARRA DE NAVEGAÇÃO INFERIOR FIXA */}
+      <nav className="fixed bottom-0 inset-x-0 bg-[#061F33] text-white border-t border-white/10 z-40 print:hidden">
+        <div className="max-w-2xl mx-auto grid grid-cols-5 py-2 text-center">
+          <Link
+            href="/"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏠</span>
+            <span className="text-[10px] font-medium">Início</span>
+          </Link>
+
+          <Link
+            href="/calendario"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📅</span>
+            <span className="text-[10px] font-medium">Calendário</span>
+          </Link>
+
+          <Link
+            href="/ranking"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">📊</span>
+            <span className="text-[10px] font-medium">Ranking</span>
+          </Link>
+
+          <Link
+            href="/meu-perfil"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🏋️</span>
+            <span className="text-[10px] font-medium">PRs</span>
+          </Link>
+
+          <Link
+            href="/lesoes"
+            className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
+          >
+            <span className="text-base leading-none">🩹</span>
+            <span className="text-[10px] font-medium">Lesões</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }
