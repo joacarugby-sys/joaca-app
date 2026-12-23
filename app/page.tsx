@@ -40,6 +40,15 @@ type ProgressoAtleta = {
   pontuacao: number;
 };
 
+type AniversarianteMes = {
+  id: string;
+  nome_completo: string;
+  dia: number;
+  mes: number;
+  dataFormatada: string;
+  isHoje: boolean;
+};
+
 const REACOES_OPCOES = [
   { tipo: 'rugby', icone: '🏉', label: 'Boa!' },
   { tipo: 'fogo', icone: '🔥', label: 'Brabo' },
@@ -65,6 +74,10 @@ export default function HomePage() {
   });
   const [posicaoRanking, setPosicaoRanking] = useState<number | null>(null);
   const [totalAtletasRanking, setTotalAtletasRanking] = useState<number>(0);
+
+  // Aniversariantes do Mês
+  const [aniversariantesMes, setAniversariantesMes] = useState<AniversarianteMes[]>([]);
+  const [balaoAniversarioAberto, setBalaoAniversarioAberto] = useState(false);
 
   // Próximo Evento & Justificativa Rápida
   const [proximoEvento, setProximoEvento] = useState<{
@@ -130,12 +143,49 @@ export default function HomePage() {
         carregarFeedEReacoes(),
         carregarProgressoERanking(user.id),
         carregarProximoEvento(aid),
+        carregarAniversariantesDoMes(),
       ]);
 
       setCarregando(false);
     }
     carregar();
   }, [router]);
+
+  async function carregarAniversariantesDoMes() {
+    const hoje = new Date();
+    const mesAtual = hoje.getMonth() + 1;
+    const diaAtual = hoje.getDate();
+
+    const { data } = await supabase
+      .from('alunos_clube')
+      .select('id, nome_completo, data_nascimento')
+      .eq('ativo', true)
+      .not('data_nascimento', 'is', null);
+
+    if (!data) return;
+
+    const listaFiltrada: AniversarianteMes[] = data
+      .map((item: any) => {
+        const partes = String(item.data_nascimento).slice(0, 10).split('-');
+        if (partes.length !== 3) return null;
+        const mes = Number(partes[1]);
+        const dia = Number(partes[2]);
+        if (mes !== mesAtual) return null;
+
+        return {
+          id: item.id,
+          nome_completo: item.nome_completo,
+          dia,
+          mes,
+          dataFormatada: `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}`,
+          isHoje: dia === diaAtual && mes === mesAtual,
+        };
+      })
+      .filter((x): x is AniversarianteMes => x !== null)
+      .sort((a, b) => a.dia - b.dia);
+
+    setAniversariantesMes(listaFiltrada);
+  }
 
   async function carregarProximoEvento(aid: string | null) {
     const agoraIso = new Date().toISOString();
@@ -400,6 +450,8 @@ export default function HomePage() {
       sufixo: 'jogo oficial',
     },
   ];
+
+  const temAniversarianteHoje = aniversariantesMes.some((a) => a.isHoje);
 
   return (
     <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] pb-24">
@@ -873,6 +925,81 @@ export default function HomePage() {
           )}
         </section>
       </main>
+
+      {/* BALÃO FLUTUANTE: ANIVERSARIANTES DO MÊS (CANTO INFERIOR DIREITO) */}
+      <div className="fixed bottom-16 right-4 z-40 flex flex-col items-end">
+        {balaoAniversarioAberto && (
+          <div className="mb-2 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl p-4 space-y-2.5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-base">🎂</span>
+                <h3 className="text-xs font-extrabold text-[#0A253A] uppercase tracking-wide">
+                  Aniversariantes • {mesCapitalizado}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBalaoAniversarioAberto(false)}
+                aria-label="Fechar aniversariantes"
+                className="text-slate-400 hover:text-[#0A253A] text-xs font-bold px-1.5"
+              >
+                ✕
+              </button>
+            </div>
+
+            {aniversariantesMes.length === 0 ? (
+              <p className="text-xs text-slate-500 py-2 text-center">
+                Nenhum aniversariante cadastrado neste mês.
+              </p>
+            ) : (
+              <ul className="max-h-52 overflow-y-auto divide-y divide-slate-100 pr-1">
+                {aniversariantesMes.map((aniv) => (
+                  <li
+                    key={aniv.id}
+                    className={`py-2 flex items-center justify-between gap-2 text-xs ${
+                      aniv.isHoje ? 'bg-amber-50/90 px-2 rounded-lg' : ''
+                    }`}
+                  >
+                    <span className="font-bold text-[#0A253A] truncate">
+                      {aniv.nome_completo}
+                      {aniv.isHoje && (
+                        <span className="ml-1.5 text-[10px] font-extrabold bg-[#F59E0B] text-[#0A253A] px-1.5 py-0.5 rounded-full">
+                          Hoje!
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-[11px] font-extrabold text-[#0E6BA8] bg-slate-100 px-2 py-0.5 rounded-lg shrink-0">
+                      {aniv.dataFormatada}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setBalaoAniversarioAberto(!balaoAniversarioAberto)}
+          className={`flex items-center gap-2 px-3.5 py-2.5 rounded-full shadow-lg border text-xs font-extrabold transition cursor-pointer ${
+            temAniversarianteHoje
+              ? 'bg-[#F59E0B] border-amber-400 text-[#0A253A]'
+              : 'bg-white border-slate-200 text-[#0A253A] hover:border-amber-400'
+          }`}
+        >
+          <span className="text-sm leading-none">🎂</span>
+          <span>Aniversariantes</span>
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+              temAniversarianteHoje
+                ? 'bg-[#061F33] text-white'
+                : 'bg-slate-100 text-[#0A253A]'
+            }`}
+          >
+            {aniversariantesMes.length}
+          </span>
+        </button>
+      </div>
 
       {/* BARRA DE NAVEGAÇÃO INFERIOR FIXA (ESTILO APP MOBILE) */}
       <nav className="fixed bottom-0 inset-x-0 bg-[#061F33] text-white border-t border-white/10 z-40">
