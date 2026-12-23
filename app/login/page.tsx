@@ -84,16 +84,22 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] flex flex-col">
       {/* CABEÇALHO SUPERIOR ESCURO DO CLUBE */}
       <header className="bg-[#061F33] text-white px-4 py-3.5 shadow-sm">
-        <div className="max-w-md mx-auto flex items-center justify-center gap-2.5">
-          <EscudoJoaca className="w-8 h-9 shrink-0" />
-          <div>
-            <p className="text-sm font-extrabold tracking-wide leading-none uppercase">
-              JOACA RUGBY CLUBE
-            </p>
-            <p className="text-[11px] text-[#93CEEB] mt-0.5">
-              Florianópolis • SC
-            </p>
+        <div className="max-w-md mx-auto flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <EscudoJoaca className="w-8 h-9 shrink-0" />
+            <div>
+              <p className="text-sm font-extrabold tracking-wide leading-none uppercase">
+                JOACA RUGBY CLUBE
+              </p>
+              <p className="text-[11px] text-[#93CEEB] mt-0.5">
+                Florianópolis • SC
+              </p>
+            </div>
           </div>
+
+          <span className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#0B5A86]/40 text-[#93CEEB] border border-[#93CEEB]/30 font-semibold">
+            App do Jogador & Staff
+          </span>
         </div>
       </header>
 

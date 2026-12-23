@@ -457,7 +457,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-[#ECEFF3] text-[#0A253A] pb-24">
       {/* CABEÇALHO SUPERIOR ESCURO DO CLUBE */}
       <header className="bg-[#061F33] text-white px-4 py-3.5 shadow-sm sticky top-0 z-30">
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
+        <div className="max-w-2xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <EscudoJoaca className="w-8 h-9 shrink-0" />
             <div>
@@ -470,7 +470,10 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="hidden sm:inline-block text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#0B5A86]/40 text-[#93CEEB] border border-[#93CEEB]/30 font-semibold">
+              App do Jogador & Staff
+            </span>
             <Link
               href="/meu-perfil"
               title="Meu Perfil e Dados"
