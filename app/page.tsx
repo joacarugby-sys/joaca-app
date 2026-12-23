@@ -1032,7 +1032,7 @@ export default function HomePage() {
           </Link>
 
           <Link
-            href="/meu-perfil"
+            href="/prs"
             className="flex flex-col items-center justify-center gap-0.5 text-[#93CEEB] hover:text-white transition"
           >
             <span className="text-base leading-none">🏋️</span>
