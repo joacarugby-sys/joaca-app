@@ -5,15 +5,34 @@ import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/navigation';
 import { EscudoJoaca } from '../../components/EscudoJoaca';
 
+const POSICOES_RUGBY = [
+  'Pilar',
+  'Hooker',
+  'Segunda Linha',
+  'Asa',
+  'Oitavo',
+  'Scrum Half',
+  'Abertura',
+  'Centro',
+  'Ponta',
+  'Fullback',
+];
+
 export default function LoginPage() {
   const router = useRouter();
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [nome, setNome] = useState('');
-  const [posicao, setPosicao] = useState('');
+  const [posicoesSelecionadas, setPosicoesSelecionadas] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState('');
+
+  function alternarPosicao(pos: string) {
+    setPosicoesSelecionadas((prev) =>
+      prev.includes(pos) ? prev.filter((item) => item !== pos) : [...prev, pos]
+    );
+  }
 
   async function handleAuth(e: React.FormEvent) {
     e.preventDefault();
@@ -21,13 +40,15 @@ export default function LoginPage() {
     setErro('');
 
     if (isSignUp) {
+      const posicaoFormatada = posicoesSelecionadas.join(', ');
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
             nome_completo: nome,
-            posicao: posicao,
+            posicao: posicaoFormatada || null,
           },
         },
       });
@@ -40,7 +61,7 @@ export default function LoginPage() {
           id: data.user.id,
           nome_completo: nome,
           email,
-          posicao: posicao || null,
+          posicao: posicaoFormatada || null,
           role: 'atleta',
           status_saude: 'disponivel',
         });
@@ -104,16 +125,39 @@ export default function LoginPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    Posição em campo
-                  </label>
-                  <input
-                    type="text"
-                    value={posicao}
-                    onChange={(e) => setPosicao(e.target.value)}
-                    className="w-full rounded-xl bg-slate-50 border border-slate-300 p-2.5 text-sm text-[#0A253A] focus:outline-none focus:border-[#061F33]"
-                    placeholder="Ex: Scrum Half, Pilar, Abertura..."
-                  />
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold text-slate-600">
+                      Posição em campo
+                    </label>
+                    {posicoesSelecionadas.length > 0 && (
+                      <span className="text-[11px] font-bold text-[#0E6BA8]">
+                        {posicoesSelecionadas.length} selecionada(s)
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                    {POSICOES_RUGBY.map((pos) => {
+                      const selecionada = posicoesSelecionadas.includes(pos);
+                      return (
+                        <button
+                          key={pos}
+                          type="button"
+                          onClick={() => alternarPosicao(pos)}
+                          className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                            selecionada
+                              ? 'bg-[#061F33] border-[#061F33] text-white shadow-sm'
+                              : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                          }`}
+                        >
+                          <span>{pos}</span>
+                          {selecionada && (
+                            <span className="text-[#F59E0B] text-xs leading-none">✓</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </>
             )}
